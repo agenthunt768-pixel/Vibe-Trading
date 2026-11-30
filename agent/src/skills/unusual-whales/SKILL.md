@@ -23,7 +23,7 @@ free sources for US stocks, ETFs and options. It does not cover non-US markets.
 | Need | Tool (`mcp_unusualwhales_` + ...) |
 | --- | --- |
 | Screen stocks on options volume, delta, IV, market cap, sector | `get_stock_screener` |
-| **S&P 500 constituents / US index universe** | `get_stock_screener` with `is_sp500=true`, `limit=50`, page with `offset` until empty |
+| **S&P 500 constituents / US index universe** | `get_stock_screener` with `is_sp500=true`, `limit=50`, `offset` = page number (0, 1, 2...) until empty |
 | Screen option contracts | `get_options_screener` |
 | One ticker's daily options volume, call/put split, ask/bid side, delta (up to 2 years) | `get_ticker_ohlc_latest_or_date` |
 | Flow alerts / unusual trades | `get_flow_alerts`, `get_option_trades` |
@@ -70,7 +70,7 @@ one row first, or the result's `uw_trim.available_fields` list.
 
 ## Factor and backtest work on US stocks
 
-- Build the universe from the screener (`is_sp500=true`) instead of scraping
+- Build the universe from the screener (`is_sp500=true`, `offset` is a page number) instead of scraping
   the web for index lists.
 - Prices come from the `unusualwhales` loader automatically.
 - Options-flow factors (option volume vs its 30-day average, ask-side share,
