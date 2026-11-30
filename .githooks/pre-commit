@@ -1,0 +1,10 @@
+#!/bin/sh
+# Unusual Whales fork guard: refuse to commit env files or their backups.
+# Enable once per clone: git config core.hooksPath .githooks
+bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env([^/]*)?$|\.env\.bak' | grep -vE '(^|/)\.env\.example$')
+if [ -n "$bad" ]; then
+  echo "pre-commit: refusing to commit env files:" >&2
+  echo "$bad" | sed 's/^/  /' >&2
+  echo "Unstage them with: git restore --staged <file>" >&2
+  exit 1
+fi

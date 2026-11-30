@@ -25,6 +25,13 @@ Keep the diff small so upstream merges stay clean:
    `MARKET_DATA_ORDER_US_EQUITY=unusualwhales,yahoo,...`
 
 Secrets live only in `agent/.env` (`UW_API_KEY`). Never commit `.env` files.
+`.gitignore` ignores every `.env*` file (except `.env.example`), and
+`.githooks/pre-commit` refuses to commit one even with `git add -f`. Enable the
+hook once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
 
 ## Sync with upstream
 
