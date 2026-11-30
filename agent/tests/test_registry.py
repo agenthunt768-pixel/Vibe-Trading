@@ -276,6 +276,7 @@ class TestFallbackChains:
             "alphavantage",
             "longbridge",
             "akshare",
+            "unusualwhales",  # Unusual Whales fork
             "local",
         ]
         assert FALLBACK_CHAINS["hk_equity"] == [

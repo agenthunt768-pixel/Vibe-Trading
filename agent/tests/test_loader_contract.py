@@ -40,6 +40,7 @@ CONTRACT_SUITES = {
     "tickerall": "test_tickerall_loader.py",
     "tiingo": "test_tiingo_loader.py",
     "tushare": "test_tushare_loader.py",
+    "unusualwhales": "test_unusualwhales_loader.py",  # Unusual Whales fork
     "wallex": "test_wallex_loader.py",
     "yahoo": "test_yahoo_loader.py",
     "yfinance": "test_yfinance_crypto.py",

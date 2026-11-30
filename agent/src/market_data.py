@@ -102,6 +102,9 @@ def detect_source(code: str) -> str:
         if pattern.match(clean):
             if source == "mt5" and market == "crypto":
                 continue
+            if market == "us_equity" and FALLBACK_CHAINS.get(market):
+                # Unusual Whales fork: follow the (env-reorderable) chain head.
+                return FALLBACK_CHAINS[market][0]
             return source
     if market == "a_share":
         return "tushare"

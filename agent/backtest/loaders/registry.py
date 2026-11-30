@@ -62,6 +62,7 @@ VALID_SOURCES: set[str] = {
     "tickerall",
     "b3_cotahist",
     "local",
+    "unusualwhales",  # Unusual Whales fork
     "auto",
 }
 
@@ -128,6 +129,7 @@ def _ensure_registered() -> None:
             "backtest.loaders.tickerall_loader",
             "backtest.loaders.b3_cotahist_loader",
             "backtest.loaders.local_loader",
+            "backtest.loaders.unusualwhales_loader",  # Unusual Whales fork
         ]
         import importlib
 
@@ -206,6 +208,7 @@ FALLBACK_CHAINS: dict[str, list[str]] = {
         "alphavantage",
         "longbridge",
         "akshare",
+        "unusualwhales",  # Unusual Whales fork: put first via MARKET_DATA_ORDER_US_EQUITY
         "local",
     ],
     # HK: tencent leads (no observed IP ban); akshare (Eastmoney-backed)
@@ -293,6 +296,7 @@ PRICE_CALIBER_BY_SOURCE: dict[str, str] = {
     "gildata": "split_dividend",  # StockDailyQuote restorationStatus=1 (前复权), measured vs live payload
     # Split-adjusted only.
     "pykrx": "split",  # get_market_ohlcv_by_date(adjusted=True), Naver-backed
+    "unusualwhales": "split",  # Unusual Whales fork: /ohlc/1d is split-adjusted (NVDA 2024-06-10)
     # Unadjusted.
     "sina": "raw",
     "alphavantage": "raw",  # TIME_SERIES_DAILY, not the _ADJUSTED endpoint

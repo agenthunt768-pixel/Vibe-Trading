@@ -37,6 +37,7 @@ from mcp import types as mcp_types
 from mcp.shared.auth import OAuthMetadata
 from pydantic_core import PydanticSerializationError, to_jsonable_python
 from src.data_gateway.guidance import MCP_DATA_GUIDANCE
+from src.tools import uw_result_trim  # Unusual Whales fork
 
 from src.agent.tools import BaseTool
 from src.config.schema import (
@@ -855,7 +856,7 @@ class MCPRemoteTool(BaseTool):
         self._spec = spec
         self.name = spec.local_name
         self.description = spec.description + "\n\n" + MCP_DATA_GUIDANCE
-        self.parameters = spec.parameters
+        self.parameters = uw_result_trim.extend_parameters(spec.server_name, spec.parameters)  # Unusual Whales fork
 
     def execute(self, **kwargs: Any) -> str:
         """Execute the remote MCP tool and return normalized JSON.
@@ -866,12 +867,14 @@ class MCPRemoteTool(BaseTool):
         Returns:
             JSON string with normalized success or error payload.
         """
+        kwargs, uw_fields = uw_result_trim.split_fields(self._spec.server_name, kwargs)  # Unusual Whales fork
         payload = self._adapter.call_tool(
             self._spec.remote_name,
             self._filter_arguments(kwargs),
             local_name=self.name,
         )
         payload = compact_result_for_agent(payload)
+        payload = uw_result_trim.trim_payload(self._spec.server_name, kwargs, uw_fields, payload)  # Unusual Whales fork
         return json.dumps(payload, ensure_ascii=False, default=_json_default)
 
     def _filter_arguments(self, arguments: dict[str, Any]) -> dict[str, Any]:

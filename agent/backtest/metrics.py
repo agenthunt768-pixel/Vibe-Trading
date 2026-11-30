@@ -162,6 +162,11 @@ _BARS_PER_DAY = {
             "b3_cotahist": 1,
             },
 }
+# Unusual Whales fork: US equity session, same annualisation as yahoo.
+_TRADING_DAYS["unusualwhales"] = 252
+for _layer in _BARS_PER_DAY.values():
+    if "yahoo" in _layer:
+        _layer["unusualwhales"] = _layer["yahoo"]
 
 # Weekly and monthly bars count calendar periods, whatever the market's
 # trading days: every week and every month holds one bar (#1479).

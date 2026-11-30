@@ -9,20 +9,48 @@ data source for US stocks, ETFs and options.
 | Branch | Purpose |
 | --- | --- |
 | `main` | Clean mirror of upstream `main`. Never commit here. |
-| `uw-integration` | Our changes, on top of `main`. Run and develop from here. |
+| `uw-integration` | Our changes, on top of upstream `cee7299` (Nov 26, 2026). Run and develop from here. |
 
 ## What we change
 
 Keep the diff small so upstream merges stay clean:
 
 1. **Agent tools (no code):** the official UW MCP is added to
-   `~/.vibe-trading/agent.json` under `mcp_servers` (in Docker, the `vibe-home`
-   volume). Hosted URL `https://api.unusualwhales.com/api/mcp`, header
-   `Authorization: Bearer <UW_API_KEY>`.
-2. **Backtest data:** one new file, `agent/backtest/loaders/unusualwhales_loader.py`,
-   plus its registration lines in `agent/backtest/loaders/registry.py`.
-3. **Source order:** set in `agent/.env`, not in code:
-   `MARKET_DATA_ORDER_US_EQUITY=unusualwhales,yahoo,...`
+   `~/.vibe-trading/agent.json` under `mcp_servers.unusualwhales`
+   (`streamableHttp`, `https://api.unusualwhales.com/api/mcp`, header
+   `Authorization: Bearer <UW_API_KEY>`). `enabled_tools` limits the agent to
+   read-only market tools: no watchlist/dashboard writes and no `get_my_*`
+   personal-account reads. The agent sees them as `mcp_unusualwhales_<tool>`.
+2. **Backtest and price data:** one new file,
+   `agent/backtest/loaders/unusualwhales_loader.py`, using UW's REST candles
+   (`/api/stock/{ticker}/ohlc/{1d|5m|...}`). Daily history goes back to about
+   2010 and is split-adjusted. Intraday is fetched one day per call, regular
+   session only, up to 120 trading days.
+3. **Registration and routing:** lines marked `# Unusual Whales fork` in
+   `agent/backtest/loaders/registry.py` (source list, import list, appended to
+   the `us_equity` chain, price caliber `split`), `agent/backtest/metrics.py`
+   (annualisation, same as Yahoo) and `agent/src/market_data.py` (`.US` symbols
+   start from the head of the `us_equity` chain). Upstream's default order is
+   unchanged; to use UW first, set in `agent/.env`:
+
+   ```
+   MARKET_DATA_ORDER_US_EQUITY=unusualwhales,yahoo,stooq,sina,eastmoney,yfinance,tiingo,fmp,finnhub,alphavantage,longbridge,akshare,local
+   ```
+
+   The value must list every source in the chain exactly once. Without
+   `UW_API_KEY` the loader reports itself unavailable and the chain moves on.
+4. **Wide UW results:** `agent/src/tools/uw_result_trim.py`, hooked into
+   `agent/src/tools/mcp.py`. Rows wider than 30 fields (for example
+   `get_stock_screener`, about 100 fields) are cut to core columns plus the
+   columns the call filtered or ordered on. UW tools get an optional local
+   `fields` argument for extra columns.
+5. **Tests:** `agent/tests/test_unusualwhales_loader.py` and
+   `agent/tests/test_uw_result_trim.py` (all HTTP mocked), one marked line each
+   in `tests/test_loader_contract.py` and `tests/test_registry.py`, and a marked
+   block in `tests/conftest.py` that skips upstream's README source-count checks
+   (the fork doesn't rewrite the seven translated READMEs).
+
+When merging upstream, conflicts can only be on the marked lines.
 
 Secrets live only in `agent/.env` (`UW_API_KEY`). Never commit `.env` files.
 `.gitignore` ignores every `.env*` file (except `.env.example`), and
@@ -34,6 +62,10 @@ git config core.hooksPath .githooks
 ```
 
 ## Sync with upstream
+
+`uw-integration` is held at upstream `cee7299` because the Nov 27-30 upstream
+chat rewrite misaligns tool calls in the UI. Check that UI before merging a
+newer `main` into it.
 
 ```bash
 git fetch upstream
