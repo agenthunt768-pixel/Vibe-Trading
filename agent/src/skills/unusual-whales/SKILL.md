@@ -40,7 +40,7 @@ free sources for US stocks, ETFs and options. It does not cover non-US markets.
 | Upcoming earnings, expected moves | `get_upcoming_earnings` |
 | Congress trades | `get_recent_congress_trades` |
 | Correlations, relative performance | `get_correlations`, `get_ticker_performances` |
-| Resolve a ticker first when a tool asks for identity | `search_symbol` |
+| Resolve an ambiguous company name to a ticker | `search_symbol` (UW tools do not need it for plain US tickers) |
 
 If a tool name here is not in the catalog, search the catalog for
 `mcp_unusualwhales_` and pick the closest name. Never invent field names: read
@@ -64,6 +64,17 @@ These follow Unusual Whales' own Mr. Whale prompt library.
 Not available here: anything about "my" journal, watchlists, dashboards or
 notifications. Those UW tools are personal or write tools and are switched
 off; say so instead of guessing.
+
+## Keep calls few
+
+- List tools (flow alerts, insider trades, Congress trades, dark pool,
+  screeners, earnings) answer many tickers at once. Call each **once** with
+  broad filters (date range, market cap, limit 50-100) and filter the rows
+  yourself. Do not loop one ticker at a time.
+- Only call per-ticker tools (`get_ticker_ohlc_latest_or_date`, Greek and GEX
+  tools) for the final shortlist, usually 5 names or fewer.
+- Ask for the columns you need with `fields=[...]` and keep `limit` small, so
+  a result fits in one piece instead of being split into parts.
 
 ## Reading the screener correctly
 

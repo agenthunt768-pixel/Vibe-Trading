@@ -12,6 +12,9 @@ For tools on the ``unusualwhales`` MCP server, rows wider than
   names inside string arguments such as ``query`` or ``order``),
 * any columns the model asks for with the optional ``fields`` argument.
 
+When ``data`` is present, duplicate ``structured_content``/``content``/``text``
+copies are dropped so one result is carried once.
+
 The result says what was dropped and lists the available columns once, so the
 model can call again with ``fields`` when it needs more. Narrow results and
 other MCP servers pass through unchanged.
@@ -185,4 +188,20 @@ def trim_payload(server_name: str | None, arguments: dict[str, Any], fields: lis
                     ]
     if note:
         payload["uw_trim"] = note
+    return drop_duplicate_copies(payload)
+
+
+def drop_duplicate_copies(payload: dict[str, Any]) -> dict[str, Any]:
+    """Keep only ``data`` when a UW result also repeats it as text.
+
+    UW tools answer with the same rows in ``data``/``structured_content`` and
+    again as a formatted ``content`` text block (and the joined ``text``), which
+    the generic compaction keeps because the text is not byte-identical JSON.
+    Three copies push even a ten-row result past ``TOOL_RESULT_LIMIT``.
+    """
+    data = payload.get("data")
+    if data in (None, "", [], {}):
+        return payload
+    for key in ("structured_content", "content", "text"):
+        payload.pop(key, None)
     return payload

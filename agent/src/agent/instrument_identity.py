@@ -145,6 +145,9 @@ _CANONICAL_SYMBOL_RE = re.compile(
 )
 
 
+UW_TOOL_PREFIX = "mcp_unusualwhales_"  # Unusual Whales fork
+
+
 def _utc_now() -> str:
     """Return an audit-friendly UTC timestamp."""
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -583,6 +586,11 @@ class IdentityLedger:
         # Reading methodology does not choose or change an instrument identity.
         if tool_name == "load_skill":
             return ToolAuthorization(allowed=True)
+
+        # Unusual Whales fork: UW covers US tickers only, and its list tools
+        # (flow, screeners, insiders, Congress) span many names per question.
+        if tool_name.startswith(UW_TOOL_PREFIX):  # Unusual Whales fork
+            return ToolAuthorization(allowed=True)  # Unusual Whales fork
 
         symbols = tuple(self._extract_symbol_arguments(arguments))
         if not symbols:

@@ -43,7 +43,11 @@ Keep the diff small so upstream merges stay clean:
    `agent/src/tools/mcp.py`. Rows wider than 30 fields (for example
    `get_stock_screener`, about 100 fields) are cut to core columns plus the
    columns the call filtered or ordered on. UW tools get an optional local
-   `fields` argument for extra columns.
+   `fields` argument for extra columns. When `data` is present, the duplicate
+   `structured_content`/`content`/`text` copies are dropped, so each result is
+   carried once. UW tools (`mcp_unusualwhales_*`) also skip the per-ticker
+   identity lock (marked lines in `agent/src/agent/instrument_identity.py`),
+   because UW is US-only and its list tools span many tickers.
 5. **Agent skill:** `agent/src/skills/unusual-whales/SKILL.md` tells the agent
    when to use UW tools (screens, flow, delta, open interest, the S&P 500 list
    via `get_stock_screener is_sp500=true`) and how to read buying vs selling.
