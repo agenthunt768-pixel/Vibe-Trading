@@ -218,6 +218,9 @@ def _isolated_data_gateway(tmp_path, monkeypatch):
 
 
 # --- Unusual Whales fork -----------------------------------------------------
+# Upstream tests load China-market skills by name; show every skill under test.
+os.environ.setdefault("VIBE_TRADING_HIDDEN_SKILLS", "none")
+
 # These tests pin upstream's README/manifest prose to the loader registry. The
 # fork registers one extra source (unusualwhales) and one extra skill
 # (unusual-whales) without rewriting upstream's seven translated READMEs, so

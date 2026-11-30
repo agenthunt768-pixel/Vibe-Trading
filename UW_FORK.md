@@ -48,8 +48,14 @@ Keep the diff small so upstream merges stay clean:
    when to use UW tools (screens, flow, delta, open interest, the S&P 500 list
    via `get_stock_screener is_sp500=true`) and how to read buying vs selling.
    Without it the agent ignores UW unless the prompt names it.
-6. **Tests:** `agent/tests/test_unusualwhales_loader.py` and
-   `agent/tests/test_uw_result_trim.py` (all HTTP mocked), one marked line each
+6. **US focus:** `agent/src/agent/uw_skill_filter.py`, hooked into
+   `agent/src/agent/skills.py` on marked lines, hides 14 China-market skills
+   (tushare, akshare, eastmoney, A-share and HK flow, Chinese bonds and so on).
+   The files stay on disk so upstream merges don't conflict. Set
+   `VIBE_TRADING_HIDDEN_SKILLS=none` to show them again, or a comma list to
+   choose your own. Tests run with every skill shown.
+7. **Tests:** `agent/tests/test_unusualwhales_loader.py` and
+   `agent/tests/test_uw_result_trim.py` (all HTTP mocked), `agent/tests/test_uw_skill_filter.py`, one marked line each
    in `tests/test_loader_contract.py` and `tests/test_registry.py`, and a marked
    block in `tests/conftest.py` that skips upstream's README source and skill
    count checks (the fork doesn't rewrite the seven translated READMEs).

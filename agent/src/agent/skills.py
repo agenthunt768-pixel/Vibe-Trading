@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from src.agent import uw_skill_filter  # Unusual Whales fork
+
 
 @dataclass
 class Skill:
@@ -124,12 +126,15 @@ class SkillsLoader:
         (e.g. after patch_skill copies and modifies a bundled skill).
         """
         seen_names: set[str] = set()
+        hidden = uw_skill_filter.hidden_skills()  # Unusual Whales fork
         for directory in (self._user_skills_dir, self.skills_dir):
             if not directory or not directory.exists():
                 continue
             for path in sorted(directory.iterdir()):
                 if path.is_dir() and (path / "SKILL.md").exists():
                     skill = _load_skill_dir(path)
+                    if skill and directory == self.skills_dir and skill.name in hidden:  # Unusual Whales fork
+                        continue  # Unusual Whales fork
                     if skill and skill.name not in seen_names:
                         self.skills.append(skill)
                         seen_names.add(skill.name)
