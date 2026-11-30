@@ -33,11 +33,37 @@ free sources for US stocks, ETFs and options. It does not cover non-US markets.
 | Dark pool | `get_dark_pool_trades` |
 | Earnings dates and history | `get_earnings_history` (the screener also has next earnings date) |
 | Company, financials, analysts, insiders, congress, institutions, short data | `get_company_info`, `get_stock_financials`, `get_analyst_ratings`, `get_insider_transactions`, `get_congress_trades`, `get_institution_holdings`, `get_short_data_by_ticker` |
+| Multi-leg trades (spreads, condors, straddles, calendars) | `get_multi_trades` |
+| Gamma/GEX levels, call/put walls, vanna, charm, dealer positioning | `get_gex_levels`, `get_greek_exposure_by_ticker`, `get_greek_flow_by_ticker` |
+| Lit vs dark volume | `get_ticker_lit_flow`, `get_dark_pool_trades` |
+| Market-wide and sector options sentiment | `get_market_tide`, `get_market_sector_tide` |
+| Upcoming earnings, expected moves | `get_upcoming_earnings` |
+| Congress trades | `get_recent_congress_trades` |
+| Correlations, relative performance | `get_correlations`, `get_ticker_performances` |
 | Resolve a ticker first when a tool asks for identity | `search_symbol` |
 
 If a tool name here is not in the catalog, search the catalog for
 `mcp_unusualwhales_` and pick the closest name. Never invent field names: read
 one row first, or the result's `uw_trim.available_fields` list.
+
+## Common questions and the tools that answer them
+
+These follow Unusual Whales' own Mr. Whale prompt library.
+
+- Biggest put/call buys today by premium, excluding ETFs: `get_flow_alerts` (ask side, sort by premium, exclude ETFs/indices).
+- Short-dated call flow with high premium at the ask; opening trades under 14 DTE: `get_flow_alerts` with expiry and side filters.
+- Premium large relative to open interest; volume above OI: `get_flow_alerts` or `get_options_screener`.
+- Open interest up 50%+ or rising 3+ days in a row: `get_open_interest_changes`.
+- Dealer positioning (GEX, delta, vanna, charm) for SPY/QQQ: `get_gex_levels` plus `get_greek_exposure_by_ticker`.
+- Dark-pool prints in names with bullish flow: `get_dark_pool_trades` crossed with `get_flow_alerts`.
+- Strong performers with unusual put selling (puts at the bid): `get_stock_screener` plus `get_ticker_performances`.
+- Earnings this week with unusual options activity, largest expected moves: `get_upcoming_earnings` plus the screener's volume fields.
+- Insider or Congress buys in names with bullish flow: `get_insider_transactions` or `get_recent_congress_trades`, crossed with flow.
+- Is flow confirming or fading the price move (e.g. SPY): `get_ticker_ohlc_latest_or_date` (volume and ask/bid by day) against the close.
+
+Not available here: anything about "my" journal, watchlists, dashboards or
+notifications. Those UW tools are personal or write tools and are switched
+off; say so instead of guessing.
 
 ## Reading the screener correctly
 

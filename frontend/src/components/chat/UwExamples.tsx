@@ -37,6 +37,18 @@ export const UW_PROMPTS: UwPrompt[] = [
   },
   {
     group: "Options flow",
+    title: "Biggest put buys today",
+    prompt:
+      "Using Unusual Whales get_flow_alerts, what are the biggest put buys today by premium (ask side), excluding ETFs and indices? Top 10 with strike, expiry, size and premium.",
+  },
+  {
+    group: "Options flow",
+    title: "Premium large vs open interest",
+    prompt:
+      "Using Unusual Whales get_flow_alerts, show today's trades where premium is large relative to the contract's open interest (volume above open interest), in stocks over $1B. Top 10, and say which look like new positions.",
+  },
+  {
+    group: "Options flow",
     title: "Today's largest bearish trades",
     prompt:
       "Using Unusual Whales get_flow_alerts, show today's 10 largest bearish option trades (puts bought at the ask or calls sold at the bid) in stocks over $1B market cap. Group by ticker and say which look like hedges.",
@@ -94,6 +106,18 @@ export const UW_PROMPTS: UwPrompt[] = [
     title: "Insiders and Congress",
     prompt:
       "Using Unusual Whales get_recent_congress_trades and get_insider_transactions, list notable buys in the last 30 days in stocks over $10B, and show any unusual options flow in the same names.",
+  },
+  {
+    group: "Events",
+    title: "Strong stocks with put selling",
+    prompt:
+      "Using Unusual Whales get_stock_screener and get_ticker_performances, find stocks over $1B with strong 1-month performance and unusual put selling (put volume at the bid above the ask). Top 10.",
+  },
+  {
+    group: "Positioning",
+    title: "Is flow confirming SPY's move?",
+    prompt:
+      "For SPY, use Unusual Whales get_ticker_ohlc_latest_or_date for the last 10 trading days. Compare daily call/put volume and ask/bid split with the close, and say whether large options flow is confirming or fading the price move.",
   },
   {
     group: "Events",
