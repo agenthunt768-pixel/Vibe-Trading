@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpRight, ChevronDown, TrendingUp, Globe, Sparkles, Users, UserCircle2, NotebookPen, Landmark, Gem, Search, WalletCards } from "lucide-react";
 import { BrandMark } from "@/components/common/BrandMark";
+import { UwExamples } from "./UwExamples"; // Unusual Whales fork
 
 interface Example {
   titleKey: string;
@@ -312,6 +313,8 @@ export function WelcomeScreen({ onExample }: Props) {
           {t("welcome.tasks.hint")}
         </p>
       </div>
+
+      <UwExamples onExample={onExample} /> {/* Unusual Whales fork */}
 
       <section aria-labelledby="welcome-featured-heading" className="mt-8">
         <h2

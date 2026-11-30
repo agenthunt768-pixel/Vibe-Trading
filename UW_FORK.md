@@ -54,7 +54,11 @@ Keep the diff small so upstream merges stay clean:
    The files stay on disk so upstream merges don't conflict. Set
    `VIBE_TRADING_HIDDEN_SKILLS=none` to show them again, or a comma list to
    choose your own. Tests run with every skill shown.
-7. **Tests:** `agent/tests/test_unusualwhales_loader.py` and
+7. **Welcome-screen prompts:** `frontend/src/components/chat/UwExamples.tsx`
+   (one marked line in `WelcomeScreen.tsx`) shows clickable UW prompt cards,
+   each naming the UW tool to use. English only, kept out of the locale files.
+   Rebuild the frontend (`cd frontend && npm run build`) after pulling.
+8. **Tests:** `agent/tests/test_unusualwhales_loader.py` and
    `agent/tests/test_uw_result_trim.py` (all HTTP mocked), `agent/tests/test_uw_skill_filter.py`, one marked line each
    in `tests/test_loader_contract.py` and `tests/test_registry.py`, and a marked
    block in `tests/conftest.py` that skips upstream's README source and skill
