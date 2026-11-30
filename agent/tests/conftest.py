@@ -219,19 +219,23 @@ def _isolated_data_gateway(tmp_path, monkeypatch):
 
 # --- Unusual Whales fork -----------------------------------------------------
 # These tests pin upstream's README/manifest prose to the loader registry. The
-# fork registers one extra source (unusualwhales) without rewriting upstream's
-# seven translated READMEs, so they are skipped here; UW_FORK.md documents it.
+# fork registers one extra source (unusualwhales) and one extra skill
+# (unusual-whales) without rewriting upstream's seven translated READMEs, so
+# they are skipped here; UW_FORK.md documents it.
 _UW_FORK_DOC_TESTS = (
     "test_readme_counts.py::test_readme_loader_tree_line_matches_the_registry",
     "test_readme_counts.py::test_data_sources_prose_states_the_real_source_count",
     "test_readme_counts.py::test_every_registered_source_appears_in_the_data_sources_table",
     "test_readme_counts.py::test_fallback_chains_are_written_in_the_order_the_loader_walks",
     "test_distribution_skill_manifest.py::test_market_data_source_count_matches_loader_registry",
+    "test_distribution_skill_manifest.py::test_finance_skill_count_matches_bundled_skill_directories",
+    "test_readme_counts.py::test_every_skill_count_in_the_prose_is_current",
+    "test_readme_counts.py::test_the_skill_category_table_matches_the_frontmatter",
 )
 
 
 def pytest_collection_modifyitems(config, items):  # noqa: ARG001 - pytest hook
-    skip = pytest.mark.skip(reason="Unusual Whales fork: upstream README counts exclude the unusualwhales source")
+    skip = pytest.mark.skip(reason="Unusual Whales fork: upstream README counts exclude the fork's source and skill")
     for item in items:
         if any(name in item.nodeid for name in _UW_FORK_DOC_TESTS):
             item.add_marker(skip)

@@ -1,0 +1,80 @@
+---
+name: unusual-whales
+category: data-source
+description: "Unusual Whales (UW) tools for US stocks, ETFs and options: options flow and volume, directional delta, ask/bid-side buying vs selling, Greeks/GEX, IV, open interest, dark pool, earnings, and US index membership (S&P 500 list via the screener). Use for any US options-flow, screening or universe question."
+---
+
+# Unusual Whales (UW)
+
+UW is this install's paid US market data source. Prefer it over web search and
+free sources for US stocks, ETFs and options. It does not cover non-US markets.
+
+## Two ways UW is wired in
+
+1. **Price bars for backtests and `get_market_data`:** the `unusualwhales`
+   loader (daily back to about 2010, split-adjusted; intraday up to 120 days).
+   This is automatic for `.US` symbols. Do not refetch prices through MCP.
+2. **Everything else:** MCP tools named `mcp_unusualwhales_<tool>`. They are in
+   the tool catalog but deferred: call `load_tools` with the exact names before
+   using them. Only read-only tools are enabled.
+
+## Which tool for which question
+
+| Need | Tool (`mcp_unusualwhales_` + ...) |
+| --- | --- |
+| Screen stocks on options volume, delta, IV, market cap, sector | `get_stock_screener` |
+| **S&P 500 constituents / US index universe** | `get_stock_screener` with `is_sp500=true`, `limit=50`, page with `offset` until empty |
+| Screen option contracts | `get_options_screener` |
+| One ticker's daily options volume, call/put split, ask/bid side, delta (up to 2 years) | `get_ticker_ohlc_latest_or_date` |
+| Flow alerts / unusual trades | `get_flow_alerts`, `get_option_trades` |
+| Flow by expiry, Greek flow (delta/vega flow) | `get_flow_per_expiry`, `get_greek_flow_by_ticker` |
+| Open interest building or unwinding | `get_open_interest_changes` |
+| Option chains | `get_options_chain`, `get_chains_for_expiry`, `get_historic_chains` |
+| Dark pool | `get_dark_pool_trades` |
+| Earnings dates and history | `get_earnings_history` (the screener also has next earnings date) |
+| Company, financials, analysts, insiders, congress, institutions, short data | `get_company_info`, `get_stock_financials`, `get_analyst_ratings`, `get_insider_transactions`, `get_congress_trades`, `get_institution_holdings`, `get_short_data_by_ticker` |
+| Resolve a ticker first when a tool asks for identity | `search_symbol` |
+
+If a tool name here is not in the catalog, search the catalog for
+`mcp_unusualwhales_` and pick the closest name. Never invent field names: read
+one row first, or the result's `uw_trim.available_fields` list.
+
+## Reading the screener correctly
+
+- `dir_delta` is **cumulative** directional delta (returned as `cum_dir_delta`).
+  There is no separate same-day delta field.
+- Rows have about 100 fields and are trimmed to core columns plus the columns
+  your filters and ordering reference. Pass `fields=[...]` to keep others.
+- The latest complete snapshot is the previous session. Rows for today show
+  zero volume until the session finishes.
+- Keep `limit` around 10-25 so a result fits in one piece.
+- Strict volume ladders (today > 3-day > 7-day > 30-day average) often match
+  nothing. `today > 7-day avg > 30-day avg` is usually enough.
+
+## Interpreting flow
+
+- **Buying vs selling:** volume at the ask is mostly buying, at the bid mostly
+  selling. Raw volume alone does not show direction.
+- **Bullish:** calls bought at the ask (call ask > call bid), positive delta.
+- **Bearish** comes in two forms: puts bought at the ask (put ask > put bid),
+  or calls sold at the bid (call bid > call ask). Both push delta negative.
+  Call selling alone is often covered calls by holders: read it as "no rally
+  expected" rather than "expecting a fall". Puts bought and calls sold together
+  is the strongest bearish read.
+- **ETFs:** index and sector ETF puts are mostly portfolio hedges. Exclude ETFs
+  from single-name screens unless the question is about the ETF.
+- **Earnings:** heavy flow in the two weeks before earnings is often event
+  positioning or hedging. Flag it.
+- **One-day spikes** (for example 30x normal call volume on one day) are usually
+  a single large trade. Confirm a trend day by day over about 10 sessions.
+
+## Factor and backtest work on US stocks
+
+- Build the universe from the screener (`is_sp500=true`) instead of scraping
+  the web for index lists.
+- Prices come from the `unusualwhales` loader automatically.
+- Options-flow factors (option volume vs its 30-day average, ask-side share,
+  delta, IV rank) need daily history per ticker from
+  `get_ticker_ohlc_latest_or_date` (up to 2 years). That is one call per ticker,
+  so keep the universe small or say how long it will take.
+- The UW REST limit is about 120 requests a minute; the loader paces itself.

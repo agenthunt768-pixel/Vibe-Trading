@@ -44,11 +44,15 @@ Keep the diff small so upstream merges stay clean:
    `get_stock_screener`, about 100 fields) are cut to core columns plus the
    columns the call filtered or ordered on. UW tools get an optional local
    `fields` argument for extra columns.
-5. **Tests:** `agent/tests/test_unusualwhales_loader.py` and
+5. **Agent skill:** `agent/src/skills/unusual-whales/SKILL.md` tells the agent
+   when to use UW tools (screens, flow, delta, open interest, the S&P 500 list
+   via `get_stock_screener is_sp500=true`) and how to read buying vs selling.
+   Without it the agent ignores UW unless the prompt names it.
+6. **Tests:** `agent/tests/test_unusualwhales_loader.py` and
    `agent/tests/test_uw_result_trim.py` (all HTTP mocked), one marked line each
    in `tests/test_loader_contract.py` and `tests/test_registry.py`, and a marked
-   block in `tests/conftest.py` that skips upstream's README source-count checks
-   (the fork doesn't rewrite the seven translated READMEs).
+   block in `tests/conftest.py` that skips upstream's README source and skill
+   count checks (the fork doesn't rewrite the seven translated READMEs).
 
 When merging upstream, conflicts can only be on the marked lines.
 
