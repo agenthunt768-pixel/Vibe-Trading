@@ -51,7 +51,11 @@ Keep the diff small so upstream merges stay clean:
 5. **Agent skill:** `agent/src/skills/unusual-whales/SKILL.md` tells the agent
    when to use UW tools (screens, flow, delta, open interest, the S&P 500 list
    via `get_stock_screener is_sp500=true`) and how to read buying vs selling.
-   Without it the agent ignores UW unless the prompt names it.
+   Without it the agent ignores UW unless the prompt names it. It also says
+   to parse big saved results once with bash, find backtest files with
+   `list_backtest_runs`/`read_run_artifact` instead of guessing paths, and
+   `describe` a quantlib function before calling it. The Mac installs the
+   `stats` extra (statsmodels, arch) for quantlib's time-series tests.
 6. **US focus:** `agent/src/agent/uw_skill_filter.py`, hooked into
    `agent/src/agent/skills.py` on marked lines, hides 14 China-market skills
    (tushare, akshare, eastmoney, A-share and HK flow, Chinese bonds and so on).

@@ -76,6 +76,24 @@ off; say so instead of guessing.
 - Ask for the columns you need with `fields=[...]` and keep `limit` small, so
   a result fits in one piece instead of being split into parts.
 
+## Large results, backtest files and quantlib
+
+- **Big UW results** (GEX by strike, greek exposure, option chains, candles)
+  are saved to `_result_file` when they are too large for one reply. Parse
+  that JSON file **once** with `bash` (e.g. a short python script that loads
+  it, filters the strikes or dates you need and prints a small table). Do not
+  page through `parts/1.txt`, `parts/2.txt`... with `read_file`.
+- **Backtest outputs:** never guess file paths such as `trades.csv`,
+  `metrics.json` or `code/signal_engine.py`. Call `list_backtest_runs` to get
+  the `run_dir`, then `read_run_artifact(run_dir=..., artifact="metrics" |
+  "trades" | "equity" | "run_card")`. Use `artifact="run_card"` or
+  `format="meta"` first to see what exists.
+- **quantlib_call:** before the first `call` to a function, run
+  `action="describe"` with the module and function to get the exact
+  argument names, then call with those names. Do not guess keyword names.
+  If a function says a package is missing (e.g. statsmodels for
+  `granger_test`), say so and use another method instead of retrying.
+
 ## Reading the screener correctly
 
 - `dir_delta` is **cumulative** directional delta (returned as `cum_dir_delta`).
