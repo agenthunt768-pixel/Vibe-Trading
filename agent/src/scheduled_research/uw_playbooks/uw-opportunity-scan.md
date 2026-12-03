@@ -38,6 +38,13 @@ first tool result and use it everywhere as SESSION.
   `read_file` that step file. Never call a tool again for data you already
   saved.
 - Use only `write_file` and `read_file` for files. Do not use `bash`.
+- **Write contracts for people.** Wherever a contract appears in the reply,
+  write it as `TICKER STRIKE call|put, exp YYYY-MM-DD (stock PRICE, N% ITM|OTM)`,
+  for example `MRVL 150 call, exp Jun 17 (stock 153.92, 3% ITM)`, using
+  `strike`, `option_type`, `expiry` and `stock_price` from step2 (or from
+  flags.json for Yesterday). Never print the raw `option_symbol` code (like
+  MRVL270617C00150000) in the reply; keep it only in the step files and
+  flags.json.
 - Before writing `Data gaps`, `read_file` step4 and check each claim against
   it. Only report a data issue when a call returned an error or no rows. If a
   value is in a step file, it is available. `iv_rank` is a 0-100 number per
@@ -56,10 +63,15 @@ first tool result and use it everywhere as SESSION.
    `limit` 100 and `fields` ["option_symbol","curr_oi","last_oi",
    "oi_diff_plain","volume"], and find the row whose `option_symbol` matches
    the contract. Mark CONFIRMED if open interest rose by at least half the saved
-   volume, DROPPED if it was flat or fell, UNKNOWN if the contract is not in
-   the result. Write the marks to `{{scan_dir}}/step1.json`.
+   volume, WEAK if it rose by less than that, DROPPED if it was flat or fell,
+   UNKNOWN if the contract is not in the result. Write the marks, with the
+   matched row's `last_oi`, `curr_oi` and `oi_diff_plain`, to
+   `{{scan_dir}}/step1.json`.
 
-2. **Scan** (calls: 3). `mcp_unusualwhales_get_options_screener`, each with
+2. **Scan** (calls: exactly 3, one each for a, b and c below; c is the only
+   one that uses `min_bid_perc`). Before each call, check that you have not
+   already made it with the same `type` and side.
+   `mcp_unusualwhales_get_options_screener`, each with
    `date` SESSION, `issue_types` ["Common Stock","ADR"], `min_dte` "7",
    `min_premium` "{{min_premium}}", `vol_greater_oi` true, `limit` 15,
    `order` "premium", `order_direction` "desc", and
@@ -74,10 +86,17 @@ first tool result and use it everywhere as SESSION.
    vol/OI = volume / open_interest, DTE = expiry minus SESSION, OTM % from
    strike and stock_price. Write all rows with these values to
    `{{scan_dir}}/step2.json`.
+   Then, for each contract step1 marked UNKNOWN, look for its `option_symbol`
+   in the step2 rows. If it is there, compare that row's `open_interest` with
+   the `open_interest` saved in flags.json and mark it CONFIRMED, WEAK or
+   DROPPED by the same rule, noting "OI from screener". Update step1.json.
 
 3. **Filter** (no calls). From step2: multi-leg % above 80 goes to
    Spreads/rolls; |delta| below 0.10 goes to Hedges; bid-side puts more than
-   5% in the money go to Hedges/closing; earnings within 14 days of SESSION go
+   5% in the money go to Hedges/closing; any other contract more than 20% in
+   the money (calls with strike 20% or more below stock_price, puts 20% or
+   more above) goes to Hedges/closing as likely stock replacement or a
+   synthetic, not a directional bet; earnings within 14 days of SESSION go
    to Earnings flags. The rest are candidates. Shortlist at most 10 tickers,
    by candidate premium. Write to `{{scan_dir}}/step3.json`.
 
@@ -112,8 +131,9 @@ first tool result and use it everywhere as SESSION.
    context, so build the output from these files, not from memory.
 
 8. **Save** (no calls). Write the top {{top_n}} to `{{scan_dir}}/flags.json`
-   as `{"session": SESSION, "flags": [{"ticker", "contract", "direction",
-   "premium", "volume", "open_interest", "ask_pct"}]}`. Write nothing else
+   as `{"session": SESSION, "flags": [{"ticker", "contract", "strike",
+   "option_type", "expiry", "direction", "premium", "volume",
+   "open_interest", "ask_pct"}]}`, where `contract` is the `option_symbol`. Write nothing else
    into it.
 
 ## When data is missing
@@ -137,9 +157,9 @@ Plain markdown that reads well in a chat app (no wide tables), at most about
 30 lines:
 
 1. One line: SESSION, and "flow observations, not recommendations".
-2. `Yesterday`: one line per contract, CONFIRMED / DROPPED / UNKNOWN with the
-   open interest change.
-3. `Top {{top_n}}`: per entry, ticker and contract; what the flow suggests;
+2. `Yesterday`: one line per contract, CONFIRMED / WEAK / DROPPED / UNKNOWN
+   with the open interest change.
+3. `Top {{top_n}}`: per entry, the contract in the readable form above; what the flow suggests;
    calls x / puts x; net delta and its label; confidence (high, med or low)
    and why; risks (earnings before expiry, single trade); invalidation level
    with its source (gamma flip, call wall or put wall). Use the strike only
@@ -150,7 +170,7 @@ Plain markdown that reads well in a chat app (no wide tables), at most about
 6. `## Verdict`: the machine-readable tail, and the only section nothing may
    follow. One line per ticker in Top or Yesterday:
    `- TICKER: STATE - one short reason`, with STATE one of `BULLISH`,
-   `BEARISH`, `CONFIRMED`, `DROPPED`. When nothing qualified, write the
+   `BEARISH`, `CONFIRMED`, `WEAK`, `DROPPED`. When nothing qualified, write the
    heading with no lines under it. This section reports flow state, not
    advice: the Boundaries below still apply.
 
