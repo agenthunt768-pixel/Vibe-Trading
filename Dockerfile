@@ -14,8 +14,8 @@ RUN npm run build
 # Stage 2: Python builder — compiles wheels + builds a self-contained venv.
 # build-essential lives ONLY here; it never reaches the runtime image.
 # ============================================================================
-FROM python:3.11-slim@sha256:e031123e3d85762b141ad1cbc56452ba69c6e722ebf2f042cc0dc86c47c0d8b3 AS builder
-# python:3.11-slim digest resolved 2026-07-13
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS builder
+# python:3.12-slim digest resolved 2026-12-03 [Unusual Whales fork: 3.12 for the Optopsy add-on]
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
@@ -51,6 +51,14 @@ RUN pip install --no-cache-dir --require-hashes -r requirements-channels-lock.tx
 # placed after the hash-locked layers so those stay cached.
 RUN pip install --no-cache-dir statsmodels==0.15.0 arch==9.0.0
 
+# Unusual Whales fork: optional Optopsy options-backtest add-on (AGPL-3.0,
+# never vendored; powers the options_backtest tool). Build with
+# --build-arg WITH_OPTIONS=0 to leave it out; the tool then returns install
+# steps. Installed --no-deps so the hash-locked rich 15 stays (see script).
+ARG WITH_OPTIONS=1
+COPY scripts/install_options_addon.sh scripts/install_options_addon.sh
+RUN if [ "$WITH_OPTIONS" = "1" ]; then sh scripts/install_options_addon.sh python; fi
+
 # Copy project + install the CLI entrypoint (editable — the runtime stage
 # re-creates the same /app/agent source tree the .pth file points at).
 # --no-deps because every dependency is already installed from the two locks
@@ -62,8 +70,8 @@ RUN pip install --no-cache-dir --no-deps -e .
 # ============================================================================
 # Stage 3: Runtime — carries the prebuilt venv only, no compilers/dev headers.
 # ============================================================================
-FROM python:3.11-slim@sha256:e031123e3d85762b141ad1cbc56452ba69c6e722ebf2f042cc0dc86c47c0d8b3 AS runtime
-# python:3.11-slim digest resolved 2026-07-13
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
+# python:3.12-slim digest resolved 2026-12-03 [Unusual Whales fork: 3.12 for the Optopsy add-on]
 
 LABEL org.opencontainers.image.title="Vibe-Trading" \
     org.opencontainers.image.description="Natural-language finance research AI agent with backtesting" \

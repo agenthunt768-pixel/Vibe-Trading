@@ -885,6 +885,43 @@ def backtest(run_dir: str) -> str:
     return run_backtest(run_dir)
 
 
+# [Unusual Whales fork] Optopsy options backtest (optional add-on).
+@mcp.tool
+def options_backtest(run_dir: str) -> str:
+    """Backtest an options strategy end-of-day with the Optopsy add-on on Unusual Whales chains.
+
+    US underlyings only; needs UW_API_KEY. UW history starts about 2024-01
+    (plan dependent). The run_dir must contain config.json::
+
+        {"underlying": "GLD.US", "start_date": "2026-01-02", "end_date": "2026-11-28",
+         "strategy": "short_strangles",
+         "params": {"max_entry_dte": 30, "exit_dte": 7,
+                    "leg1_delta": {"target": 0.16, "min": 0.10, "max": 0.22},
+                    "leg2_delta": {"target": 0.16, "min": 0.10, "max": 0.22},
+                    "stop_loss": -1.0, "take_profit": 0.5},
+         "capital": 100000, "quantity": 1, "max_positions": 1,
+         "selector": "nearest", "commission_per_contract": 0.65}
+
+    ``strategy`` is any Optopsy strategy (singles, straddles/strangles,
+    vertical spreads, butterflies, ratio spreads, iron condors/butterflies,
+    condors, covered/collar, calendars, diagonals); ``params`` go to it
+    (max_entry_dte defaults to 45). Writes artifacts/equity.csv, trades.csv
+    and metrics.csv in the same layout as ``backtest`` so the web UI charts
+    the run, plus options_trade_log.csv and options_summary.json. Equity is
+    realized P&L only (open positions are not marked to market). One run
+    covers at most about a year of sessions; chains are cached per day, so
+    reruns and parameter sweeps cost no extra API calls. End-of-day only: no
+    intraday or 0DTE intraday timing. If Optopsy is not installed the tool
+    returns install steps instead of running.
+
+    Args:
+        run_dir: Path to the run directory containing config.json.
+    """
+    from src.tools.options_backtest_tool import run_options_backtest_tool
+
+    return run_options_backtest_tool(run_dir)
+
+
 # ---------------------------------------------------------------------------
 # Paper-trading step tool (pt-v1.1/pt-v1.2/pt-v1.3/pt-v1.4, VD-12 hand-written wrapper)
 # ---------------------------------------------------------------------------

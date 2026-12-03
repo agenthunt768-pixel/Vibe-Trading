@@ -133,3 +133,20 @@ off; say so instead of guessing.
   `get_ticker_ohlc_latest_or_date` (up to 2 years). That is one call per ticker,
   so keep the universe small or say how long it will take.
 - The UW REST limit is about 120 requests a minute; the loader paces itself.
+
+## Options strategy backtests
+
+- To backtest an options strategy (puts, strangles, spreads, condors,
+  calendars...), write `config.json` in a run directory and call
+  `options_backtest`, not `backtest`: it simulates with the Optopsy add-on on
+  UW end-of-day chains and saves equity, trades and metrics the web UI shows.
+  Do not hand-write a pricing script for this.
+- Pick `params` from the tool description (`max_entry_dte`, `exit_dte`,
+  per-leg `leg1_delta`..., `stop_loss`, `take_profit`, `max_hold_days`).
+  Straddles need a call and a put at one strike and find few trades; prefer
+  strangles or single legs unless the user insists.
+- Chains cost about 14 calls per day uncached (about 7 seconds), so a year
+  takes roughly half an hour the first time. Say so, or start with a month.
+- History starts 2024-01-04 on this plan. End-of-day only: no intraday or
+  same-day (0DTE) timing; say so when asked for it.
+- If the tool says Optopsy is not installed, pass the install steps on.

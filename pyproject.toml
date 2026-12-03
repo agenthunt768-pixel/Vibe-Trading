@@ -167,6 +167,13 @@ upbit = [
     # until installed.
     "PyJWT>=2.8.0",
 ]
+# [Unusual Whales fork] Optional options-backtest add-on (options_backtest tool).
+# Optopsy is AGPL-3.0 and is never vendored here; Python 3.12/3.13 only. It
+# pins rich<15, which can downgrade rich: scripts/install_options_addon.sh
+# installs it with --no-deps instead and is what the Docker image uses.
+options = [
+    "optopsy>=2.4.2,<2.5; python_version >= '3.12' and python_version < '3.14'",
+]
 deepseek = [
     "langchain-deepseek>=1.0.0,<2",
 ]

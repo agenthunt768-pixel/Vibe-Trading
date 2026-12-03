@@ -79,6 +79,34 @@ Keep the diff small so upstream merges stay clean:
    in `tests/test_loader_contract.py` and `tests/test_registry.py`, and a marked
    block in `tests/conftest.py` that skips upstream's README source and skill
    count checks (the fork doesn't rewrite the seven translated READMEs).
+9. **Options backtests (optional Optopsy add-on):** a new `options_backtest`
+   tool (MCP and agent) runs end-of-day options strategies with
+   [Optopsy](https://github.com/goldspanlabs/optopsy) on UW option chains.
+   * `agent/backtest/options/uw_chain.py` pulls a past session's full chain
+     from `/api/stock/{ticker}/option-contracts?date=` (NBBO bid/ask, delta,
+     greeks, IV, volume, OI; about 14 pages a day for GLD) and caches each day
+     under `~/.vibe-trading/cache/uw_option_chains/`. How far back it reaches
+     depends on the UW plan (ours: 2024-01-04).
+   * `agent/backtest/options/runner.py` reads `config.json` (underlying,
+     dates, Optopsy strategy name and params, capital), runs `optopsy.simulate`
+     and writes `artifacts/equity.csv`, `trades.csv` and `metrics.csv` in the
+     same layout as `backtest`, so the web UI lists and charts the run. Equity
+     is realized P&L only. End-of-day only: no intraday or 0DTE timing.
+   * `agent/src/tools/options_backtest_tool.py` (agent tool) and the
+     `options_backtest` block in `agent/mcp_server.py`.
+   * **Licensing:** Optopsy is AGPL-3.0, so it is never vendored and never a
+     required dependency; this fork's code stays MIT. Install it with
+     `scripts/install_options_addon.sh` (Python 3.12/3.13; installs with
+     `--no-deps` because Optopsy caps `rich<15`, which only its data CLI
+     uses). The `options` extra in `pyproject.toml` is the plain-pip route.
+     Without Optopsy the tool stays listed and returns these steps.
+   * **Docker:** the image moved from Python 3.11 to 3.12 for Optopsy (the
+     hash lock installs unchanged) and installs the add-on by default; build
+     with `--build-arg WITH_OPTIONS=0` to leave it out.
+   * Tests: `agent/tests/test_options_backtest.py` (synthetic chains, no
+     network). The fork's conftest also skips upstream's README MCP/agent tool
+     count checks, and `options_backtest` is on the known mutating MCP tools
+     list in `tests/test_mcp_new_tools.py`.
 
 When merging upstream, conflicts can only be on the marked lines.
 
