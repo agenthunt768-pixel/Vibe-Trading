@@ -44,7 +44,8 @@ first tool result and use it everywhere as SESSION.
   `strike`, `option_type`, `expiry` and `stock_price` from step2 (or from
   flags.json for Yesterday). Never print the raw `option_symbol` code (like
   MRVL270617C00150000) in the reply; keep it only in the step files and
-  flags.json.
+  flags.json. Outside Top {{top_n}}, a shorter form is fine:
+  `TICKER STRIKE call|put, exp YYYY-MM-DD`, still one contract per line.
 - Before writing `Data gaps`, `read_file` step4 and check each claim against
   it. Only report a data issue when a call returned an error or no rows. If a
   value is in a step file, it is available. `iv_rank` is a 0-100 number per
@@ -57,7 +58,9 @@ first tool result and use it everywhere as SESSION.
    Call `mcp_unusualwhales_get_market_state` (no arguments). SESSION = its
    `date`. Then `read_file` `{{scan_dir}}/flags.json`. If it is missing or has no
    `flags` list, write `{"missing": true}` to `{{scan_dir}}/step1.json` and go
-   to step 2. If the first 10 characters of its `session` equal SESSION, this
+   to step 2; in the reply, `Yesterday` is exactly "flags.json not found
+   (first run)". Write step1.json at most twice (here, and the screener
+   fallback in step 2) and never touch it after step 2. If the first 10 characters of its `session` equal SESSION, this
    run already happened: say so and stop. Otherwise, for each contract in it
    call `mcp_unusualwhales_get_open_interest_changes` with its `ticker`,
    `limit` 100 and `fields` ["option_symbol","curr_oi","last_oi",
@@ -96,7 +99,8 @@ first tool result and use it everywhere as SESSION.
    5% in the money go to Hedges/closing; any other contract more than 20% in
    the money (calls with strike 20% or more below stock_price, puts 20% or
    more above) goes to Hedges/closing as likely stock replacement or a
-   synthetic, not a directional bet; earnings within 14 days of SESSION go
+   synthetic, not a directional bet; any contract with the strike more than 50%
+   out of the money goes to Excluded as "far OTM"; earnings within 14 days of SESSION go
    to Earnings flags. The rest are candidates. Shortlist at most 10 tickers,
    by candidate premium. Write to `{{scan_dir}}/step3.json`.
 
@@ -165,8 +169,10 @@ Plain markdown that reads well in a chat app (no wide tables), at most about
    with its source (gamma flip, call wall or put wall). Use the strike only
    when that ticker's step7 file is missing, and label it "strike, no GEX".
 4. `Spreads/rolls`, `Hedges`, `Earnings flags`, `Excluded`: each its own
-   heading, one line per contract under it.
-5. `Data gaps`.
+   heading, one line per contract under it, no duplicates, at most 5 lines
+   each by premium, then `+N more` when there are others.
+5. `Data gaps`: only calls that errored or returned no rows, and fields that
+   came back null. If there are none, write `none`.
 6. `## Verdict`: the machine-readable tail, and the only section nothing may
    follow. One line per ticker in Top or Yesterday:
    `- TICKER: STATE - one short reason`, with STATE one of `BULLISH`,
