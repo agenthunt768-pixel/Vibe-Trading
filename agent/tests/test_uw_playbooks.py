@@ -57,8 +57,8 @@ def test_renders_and_schedules() -> None:
 
 def test_variables_override() -> None:
     job = build_job(SLUG, now_ms=NOW_MS, variables={"top_n": "3", "min_premium": "500000"})
-    assert "Number of setups to report: 3" in job.prompt
-    assert "`min_premium` 500000" in job.prompt
+    assert "`Top 3`" in job.prompt
+    assert '`min_premium` "500000"' in job.prompt
 
 
 def test_keeps_upstream_playbook_rules() -> None:
@@ -82,6 +82,6 @@ def test_state_file_is_readable_and_writable_without_shell(
 
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("VIBE_TRADING_HOME", raising=False)
-    state = Path(get_playbook(SLUG).variables["state_file"]).expanduser().resolve()
+    state = (Path(get_playbook(SLUG).variables["scan_dir"]).expanduser() / "flags.json").resolve()
     assert any(state.is_relative_to(root) for root in allowed_write_roots())
     assert any(state.is_relative_to(root) for root in allowed_file_roots())

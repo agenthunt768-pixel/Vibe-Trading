@@ -1,98 +1,116 @@
 ---
 name: UW Options Opportunity Scan
-description: Post-close Unusual Whales options-flow scan. Confirms the previous run's flags with open interest, then lists the top new flow setups, hedges and earnings risks.
+description: Post-close Unusual Whales options-flow scan. Confirms the previous run's flags with open interest, then lists the top new flow setups, spreads/rolls, hedges and earnings risks.
 markets: [us]
 suggested_schedule: "0 6 * * 2-6"
 suggested_timezone: Asia/Singapore
 data_capabilities:
   - Unusual Whales option contract screener rows for the last completed US session, filtered by side, premium, days to expiry and volume against open interest
-  - Unusual Whales stock screener rows with next earnings date, IV rank and issue type
+  - Unusual Whales stock screener rows with 30-day average call and put volume, net premium, cumulative directional delta, IV rank and next earnings date
   - Unusual Whales open interest changes per ticker and per contract
   - Unusual Whales GEX levels per ticker (gamma flip, call wall, put wall)
-  - Reading and writing one small JSON state file between runs
+  - Reading and writing small JSON files between steps and between runs
 variables:
   min_premium: "250000"
   top_n: "5"
-  state_file: "~/.vibe-trading/uploads/uw-scan/flags.json"
+  scan_dir: "~/.vibe-trading/uploads/uw-scan"
 ---
 
 # UW options opportunity scan
 
-Find the strongest new options-flow setups in US single stocks from the last
-completed session, and check whether the previous run's setups were confirmed.
-
 Resolve the current date and time from the run environment on every run. This
-instruction text is stored once and replayed on every fire, so it contains no
-date of its own. Unusual Whales data is a snapshot of the last completed US
-session: confirm the session date from the returned rows and print it in the
-first line.
+text is stored once and replayed, so it has no date of its own. Unusual Whales
+data is a snapshot of the last completed US session; take that date from the
+first tool result and use it everywhere as SESSION.
 
-## Inputs
+## Rules
 
-- Minimum premium per contract: {{min_premium}} USD
-- Number of setups to report: {{top_n}}
-- State file: `{{state_file}}`
-
-## Tools
-
-Use the Unusual Whales MCP tools (`mcp_unusualwhales_*`; call `load_tools`
-with the exact names first). Do not use web search for any figure.
-
-- `get_options_screener`: contract scans.
-- `get_stock_screener`: next earnings date, IV rank, issue type (pass `ticker`).
-- `get_open_interest_changes`: open interest change per ticker and contract.
-- `get_gex_levels`: gamma flip, call wall and put wall per ticker.
-- `read_file` and `write_file`: the state file. Scheduled runs have no shell,
-  so do not use `bash`; parse large saved results with `read_file`.
-
-Keep every list call to `limit` 15 and request only the fields you use, so each
-result fits in one piece. Call per-ticker tools only for the final shortlist.
+- First call `load_tools` with these exact names (full prefix, nothing else):
+  `mcp_unusualwhales_get_market_state`, `mcp_unusualwhales_get_options_screener`,
+  `mcp_unusualwhales_get_stock_screener`, `mcp_unusualwhales_get_gex_levels`,
+  `mcp_unusualwhales_get_open_interest_changes`.
+- **Always pass `fields`.** Without it these tools return only 4 or 5 columns.
+  Field names that do not exist are dropped silently, so use exactly the names
+  listed below and never invent one.
+- **Each call at most once.** The call budget is in each step. After a step,
+  write its result with `write_file` to the step file named there, using the
+  full path starting `{{scan_dir}}/`. If you need an earlier result later,
+  `read_file` that step file. Never call a tool again for data you already
+  saved.
+- Use only `write_file` and `read_file` for files. Do not use `bash`.
+- Only report a data issue when a call returned an error or no rows. If a
+  value is in a step file, it is available. `iv_rank` is a 0-100 number per
+  ticker from the stock screener; report the value you got.
 
 ## Steps
 
-1. **Load the state file.** Read `{{state_file}}` with `read_file`. If it
-   does not exist, this is the first run: say so in one line and skip step 2.
-2. **Confirm the previous run.** For each contract in the most recent run in
-   the file, call `get_open_interest_changes` for its ticker and find that
-   contract. Mark it:
-   - `CONFIRMED` when open interest rose by at least half of the volume
-     recorded for it (the trade was opened and is still held);
-   - `DROPPED` when open interest was flat or fell;
-   - `UNKNOWN` when the contract is not in the result. Say why.
-   Open interest for a session is published the next morning US time, so only
-   contracts from a session before the one in this run's data can be checked.
-   Leave newer ones for the next run.
-3. **Scan.** Call `get_options_screener` three times for the last completed
-   session. Every call: stocks only (no ETFs or indices), `min_dte` 7,
-   `min_premium` {{min_premium}}, volume above open interest, `limit` 15.
-   - Bullish: calls, mostly ask side.
-   - Bearish: puts, mostly ask side.
-   - Put selling: puts, mostly bid side.
-   Keep only ticker, contract (option symbol), type, strike, expiry, DTE,
-   stock price, OTM %, premium, volume, open interest, ask/bid side %, delta,
-   IV. If a filter name is rejected, read one row first and use the real field
-   names. Never invent a field.
-4. **Sort out what is not a fresh directional trade.**
-   - `|delta| < 0.10`: far out-of-the-money tail hedge. List under Hedges.
-   - Bid-side puts more than 5% in the money: usually closing or rolling, not
-     new put selling. List under Hedges / closing.
-   - Earnings within 14 days: event positioning. List under Earnings flags.
-   - ETFs and indices: drop. Check issue type with `get_stock_screener` when
-     unsure.
-5. **Check the shortlist.** For tickers left with two or more contracts in the
-   same direction, or over 1,000,000 USD premium, call `get_stock_screener`
-   (`ticker`) for next earnings date and IV rank, then `get_gex_levels` for
-   the gamma flip, call wall and put wall. At most {{top_n}} tickers, plus any
-   needed for step 2.
-6. **Rank** the remaining setups by, in order: several strikes or expiries in
-   the same direction; ask-side share above 90% (bid-side for put selling);
-   volume against open interest; IV rank below 40; no earnings before expiry.
-   Premium size only breaks ties.
-7. **Save state.** Write the top {{top_n}} back to `{{state_file}}` with
-   `write_file` (it creates the folder). Keep the last 10 runs, newest last,
-   as JSON: `{"runs": [{"run_at": ..., "session_date": ..., "flags":
-   [{"ticker", "contract", "direction", "premium", "volume",
-   "open_interest", "ask_pct", "bid_pct"}]}]}`. Write valid JSON only.
+1. **Session and yesterday** (calls: 1 market state, at most {{top_n}} open
+   interest).
+   Call `mcp_unusualwhales_get_market_state` (no arguments). SESSION = its
+   `date`. Then `read_file` `{{scan_dir}}/flags.json`. If it is missing, write
+   `{"missing": true}` to `{{scan_dir}}/step1.json` and go to step 2. If it
+   exists and its `session` equals SESSION, this run already happened: say so
+   and stop. Otherwise, for each contract in it call
+   `mcp_unusualwhales_get_open_interest_changes` with its ticker and find the
+   contract. Mark CONFIRMED if open interest rose by at least half the saved
+   volume, DROPPED if it was flat or fell, UNKNOWN if the contract is not in
+   the result. Write the marks to `{{scan_dir}}/step1.json`.
+
+2. **Scan** (calls: 3). `mcp_unusualwhales_get_options_screener`, each with
+   `date` SESSION, `issue_types` ["Common Stock","ADR"], `min_dte` "7",
+   `min_premium` "{{min_premium}}", `vol_greater_oi` true, `limit` 15,
+   `order` "premium", `order_direction` "desc", and
+   `fields` ["ticker_symbol","option_symbol","option_type","strike","expiry",
+   "stock_price","premium","volume","open_interest","ask_side_volume",
+   "bid_side_volume","multileg_volume","delta","iv","next_earnings_date"]:
+   - a) `type` "Calls", `min_ask_perc` "0.6"
+   - b) `type` "Puts", `min_ask_perc` "0.6"
+   - c) `type` "Puts", `min_bid_perc` "0.6"
+   For each row compute: ask % = ask_side_volume / volume, bid % =
+   bid_side_volume / volume, multi-leg % = multileg_volume / volume,
+   vol/OI = volume / open_interest, DTE = expiry minus SESSION, OTM % from
+   strike and stock_price. Write all rows with these values to
+   `{{scan_dir}}/step2.json`.
+
+3. **Filter** (no calls). From step2: multi-leg % above 80 goes to
+   Spreads/rolls; |delta| below 0.10 goes to Hedges; bid-side puts more than
+   5% in the money go to Hedges/closing; earnings within 14 days of SESSION go
+   to Earnings flags. The rest are candidates. Shortlist at most 10 tickers,
+   by candidate premium. Write to `{{scan_dir}}/step3.json`.
+
+4. **Ticker context** (calls: 1). One `mcp_unusualwhales_get_stock_screener`
+   call for all shortlisted tickers: `ticker` as one comma-separated string,
+   `limit` 10, `fields` ["ticker","call_volume","put_volume",
+   "avg_30_day_call_volume","avg_30_day_put_volume","prev_call_volume",
+   "prev_put_volume","put_call_ratio","net_call_premium","net_put_premium",
+   "net_premium","cum_dir_delta","iv_rank","next_earnings_date"].
+   Per ticker compute: calls x = call_volume / avg_30_day_call_volume, puts x
+   = put_volume / avg_30_day_put_volume (30-day is the only average UW
+   offers), one-sided surge = one side 2x or more and the other under 1.2x.
+   Net delta: if `cum_dir_delta` came back, use it and label it cumulative;
+   if it did not, use the sign of `net_premium` and label it "premium proxy".
+   Write to `{{scan_dir}}/step4.json`.
+
+5. **Direction filter** (no calls). Keep tickers whose net delta (or premium
+   proxy) agrees with their flagged contracts' direction; list the rest under
+   Excluded with the value. Write to `{{scan_dir}}/step5.json`.
+
+6. **Walls** (calls: at most {{top_n}}). For the top {{top_n}} remaining
+   tickers by premium, call `mcp_unusualwhales_get_gex_levels` once each with
+   `ticker`. Right after each call, before the next one, write that ticker's
+   `gamma_flip`, `call_wall` and `put_wall` to
+   `{{scan_dir}}/step6_TICKER.json`. Older results may be cleared from your
+   context, so build the output from these files, not from memory.
+
+7. **Rank** (no calls; read step4 and step6 if needed). Order by: one-sided
+   surge; several strikes or expiries in the same direction; ask % above 90
+   (bid % for put selling); vol/OI; IV rank below 40; no earnings before
+   expiry. Premium only breaks ties.
+
+8. **Save** (no calls). Write the top {{top_n}} to `{{scan_dir}}/flags.json`
+   as `{"session": SESSION, "flags": [{"ticker", "contract", "direction",
+   "premium", "volume", "open_interest", "ask_pct"}]}`. Write nothing else
+   into it.
 
 ## When data is missing
 
@@ -103,37 +121,33 @@ report, not a gap to fill.
   when the failure gave one.
 - Continue using only the evidence actually retrieved.
 - Never substitute a value from memory, from a general prior, from a
-  third-party summary, or from an earlier run of this playbook. The state
-  file is only used to know which contracts to re-check; every number in the
-  report comes from this run's calls.
-- Never present a stale figure as current. Print the session date the data
-  covers.
+  third-party summary, or from an earlier run of this playbook. flags.json is
+  only used to know which contracts to re-check.
+- Never present a stale figure as current. Print SESSION in the first line.
 - If a whole section has no evidence, keep its heading and write
   `no data retrieved` under it.
 
 ## Output
 
-Plain markdown that reads well in a chat app (no wide tables), in this order:
+Plain markdown that reads well in a chat app (no wide tables), at most about
+30 lines:
 
-1. One line: session date covered, and "flow observations, not
-   recommendations".
-2. `Confirmed from last run`: one line per contract with its mark and the
+1. One line: SESSION, and "flow observations, not recommendations".
+2. `Yesterday`: one line per contract, CONFIRMED / DROPPED / UNKNOWN with the
    open interest change.
-3. `Top setups`: up to {{top_n}} numbered entries, each three short lines:
-   ticker, contract, direction and premium; why (side %, volume/OI, strikes,
-   IV rank); risk and invalidation level with its source (GEX flip, call
-   wall or put wall).
-4. `Hedges / closing`: one line each.
-5. `Earnings flags`: one line each.
-6. `Data gaps`.
-7. `## Verdict`: the machine-readable tail, and the only section nothing may
-   follow. One line per ticker in Top setups or Confirmed:
+3. `Top {{top_n}}`: per entry, ticker and contract; what the flow suggests;
+   calls x / puts x; net delta and its label; confidence (high, med or low)
+   and why; risks (earnings before expiry, single trade); invalidation level
+   with its source (gamma flip, call wall or put wall). Use the strike only
+   when that ticker's step6 file is missing, and label it "strike, no GEX".
+4. `Spreads/rolls`, `Hedges`, `Earnings flags`, `Excluded`: one line each.
+5. `Data gaps`.
+6. `## Verdict`: the machine-readable tail, and the only section nothing may
+   follow. One line per ticker in Top or Yesterday:
    `- TICKER: STATE - one short reason`, with STATE one of `BULLISH`,
    `BEARISH`, `CONFIRMED`, `DROPPED`. When nothing qualified, write the
    heading with no lines under it. This section reports flow state, not
    advice: the Boundaries below still apply.
-
-Keep the whole report under roughly 450 words.
 
 ## Boundaries
 
@@ -142,6 +156,5 @@ Keep the whole report under roughly 450 words.
   are where the flow read stops holding, not trade instructions.
 - Do not place, modify, or cancel any order, and do not touch a live trading
   connector.
-- Use only read-only Unusual Whales tools. Do not change watchlists, alerts or
-  any Unusual Whales account setting.
-- Write no file other than `{{state_file}}`.
+- Use only read-only Unusual Whales tools.
+- Write files only inside `{{scan_dir}}/`.
