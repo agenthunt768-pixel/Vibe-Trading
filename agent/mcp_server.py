@@ -862,7 +862,12 @@ def backtest(run_dir: str) -> str:
     - "tushare": China A-shares (requires TUSHARE_TOKEN env var)
     - "akshare": A-shares, US, HK, futures, forex (free, no API key)
     - "ccxt": crypto from 100+ exchanges (free, no API key)
-    - "auto": auto-detect based on symbol format (with fallback)
+    - "unusualwhales": US equities via Unusual Whales (needs UW_API_KEY;
+      daily split-adjusted, not dividend-adjusted; back to about 2010)
+      [Unusual Whales fork]
+    - "auto": auto-detect based on symbol format (with fallback). For US
+      equities auto tries Unusual Whales first when
+      MARKET_DATA_ORDER_US_EQUITY puts unusualwhales first [Unusual Whales fork]
 
     Returns metrics (Sharpe, return, drawdown, etc.) and artifact paths.
     On success the envelope also carries a structured ``summary``: the full
@@ -878,6 +883,47 @@ def backtest(run_dir: str) -> str:
     from src.tools.backtest_tool import run_backtest
 
     return run_backtest(run_dir)
+
+
+# [Unusual Whales fork] Optopsy options backtest (optional add-on).
+@mcp.tool
+def options_backtest(run_dir: str) -> str:
+    """Backtest an options strategy end-of-day with the Optopsy add-on on Unusual Whales chains.
+
+    US underlyings only; needs UW_API_KEY. UW history starts about 2024-01
+    (plan dependent). The run_dir must contain config.json::
+
+        {"underlying": "GLD.US", "start_date": "2026-01-02", "end_date": "2026-11-28",
+         "strategy": "short_strangles",
+         "params": {"max_entry_dte": 30, "exit_dte": 7,
+                    "leg1_delta": {"target": 0.16, "min": 0.10, "max": 0.22},
+                    "leg2_delta": {"target": 0.16, "min": 0.10, "max": 0.22},
+                    "stop_loss": -1.0, "take_profit": 0.5},
+         "capital": 100000, "quantity": 1, "max_positions": 1,
+         "selector": "nearest", "commission_per_contract": 0.65}
+
+    ``strategy`` is any Optopsy strategy (singles, straddles/strangles,
+    vertical spreads, butterflies, ratio spreads, iron condors/butterflies,
+    condors, covered/collar, calendars, diagonals); ``params`` go to it
+    (max_entry_dte defaults to 45). Straddles open both legs at the strike
+    nearest the day's close by default ("strike_selection": "atm"; "delta"
+    uses leg deltas instead); "min_entry_dte" (default 1 when exit_dte is 0)
+    keeps entries off the expiry day. Contracts UW does not quote on their
+    expiry day settle at intrinsic value from the close. Writes artifacts/equity.csv, trades.csv
+    and metrics.csv in the same layout as ``backtest`` so the web UI charts
+    the run, plus options_trade_log.csv and options_summary.json. Equity is
+    realized P&L only (open positions are not marked to market). One run
+    covers at most about a year of sessions; chains are cached per day, so
+    reruns and parameter sweeps cost no extra API calls. End-of-day only: no
+    intraday or 0DTE intraday timing. If Optopsy is not installed the tool
+    returns install steps instead of running.
+
+    Args:
+        run_dir: Path to the run directory containing config.json.
+    """
+    from src.tools.options_backtest_tool import run_options_backtest_tool
+
+    return run_options_backtest_tool(run_dir)
 
 
 # ---------------------------------------------------------------------------
@@ -2190,6 +2236,8 @@ def get_market_data(
     - "ccxt": crypto from 100+ exchanges (free, e.g. BTC/USDT)
     - "mt5": forex/metals from a local MetaTrader 5 terminal (Windows; e.g. EUR/USD, XAUUSD.FX)
     - "gildata": only on user request, with token and market quotes enabled; no fallback
+    - "unusualwhales": US equities via Unusual Whales (needs UW_API_KEY; daily
+      split-adjusted, back to about 2010) [Unusual Whales fork]
     - "auto": auto-detect based on symbol format (with fallback)
 
     Args:

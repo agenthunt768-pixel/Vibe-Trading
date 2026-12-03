@@ -45,6 +45,8 @@ KNOWN_MUTATING_MCP_TOOLS = frozenset(
         "add_goal_evidence",
         "alpha_bench",
         "backtest",
+        # Unusual Whales fork: writes only run artifacts and the chain cache.
+        "options_backtest",
         # Writes only saved research jobs and sandbox backtest artifacts;
         # request actions cannot place or cancel broker orders.
         "research_lab",

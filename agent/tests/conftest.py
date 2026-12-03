@@ -237,6 +237,17 @@ _UW_FORK_DOC_TESTS = (
     "test_distribution_skill_manifest.py::test_finance_skill_count_matches_bundled_skill_directories",
     "test_readme_counts.py::test_every_skill_count_in_the_prose_is_current",
     "test_readme_counts.py::test_the_skill_category_table_matches_the_frontmatter",
+    # The skill badge counts the fork's unusual-whales skill too.
+    "test_readme_counts.py::test_feature_badges_state_the_real_counts",
+    "test_readme_counts.py::test_all_readmes_agree_with_each_other",
+    # The fork adds one MCP and agent tool (options_backtest, optional
+    # Optopsy add-on) that upstream's READMEs do not list.
+    "test_readme_counts.py::test_enumerated_mcp_list_header_states_the_real_count",
+    "test_readme_counts.py::test_enumerated_mcp_tool_list_matches_the_server",
+    "test_readme_counts.py::test_mcp_prose_states_the_real_count",
+    "test_readme_counts.py::test_repo_tree_states_the_real_agent_tool_count",
+    "test_readme_counts.py::test_repo_tree_states_the_real_mcp_count",
+    "test_distribution_skill_manifest.py::test_mcp_tool_heading_matches_registered_tools",
 )
 
 
