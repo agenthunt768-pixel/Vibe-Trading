@@ -905,7 +905,11 @@ def options_backtest(run_dir: str) -> str:
     ``strategy`` is any Optopsy strategy (singles, straddles/strangles,
     vertical spreads, butterflies, ratio spreads, iron condors/butterflies,
     condors, covered/collar, calendars, diagonals); ``params`` go to it
-    (max_entry_dte defaults to 45). Writes artifacts/equity.csv, trades.csv
+    (max_entry_dte defaults to 45). Straddles open both legs at the strike
+    nearest the day's close by default ("strike_selection": "atm"; "delta"
+    uses leg deltas instead); "min_entry_dte" (default 1 when exit_dte is 0)
+    keeps entries off the expiry day. Contracts UW does not quote on their
+    expiry day settle at intrinsic value from the close. Writes artifacts/equity.csv, trades.csv
     and metrics.csv in the same layout as ``backtest`` so the web UI charts
     the run, plus options_trade_log.csv and options_summary.json. Equity is
     realized P&L only (open positions are not marked to market). One run

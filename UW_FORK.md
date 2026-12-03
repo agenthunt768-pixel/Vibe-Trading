@@ -92,6 +92,10 @@ Keep the diff small so upstream merges stay clean:
      and writes `artifacts/equity.csv`, `trades.csv` and `metrics.csv` in the
      same layout as `backtest`, so the web UI lists and charts the run. Equity
      is realized P&L only. End-of-day only: no intraday or 0DTE timing.
+     Straddles default to `strike_selection: "atm"` (both legs at the strike
+     nearest the close; the runner relabels deltas so Optopsy picks it), and
+     expiring contracts UW omits on expiry day settle at intrinsic value.
+     UW pages start at 0; the cache file name carries a version (`v2`).
    * `agent/src/tools/options_backtest_tool.py` (agent tool) and the
      `options_backtest` block in `agent/mcp_server.py`.
    * **Licensing:** Optopsy is AGPL-3.0, so it is never vendored and never a

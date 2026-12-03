@@ -27,8 +27,11 @@ DESCRIPTION = (
     "\"commission_per_contract\": 0.65}. Writes artifacts/equity.csv, trades.csv and "
     "metrics.csv (the web UI charts them). Equity is realized P&L only. One run covers at "
     "most ~1 year; chains are cached, so reruns are fast. End-of-day only: no intraday or "
-    "same-day (0DTE) entries and exits. Straddles need call and put at one strike, so "
-    "they find few trades; strangles and single legs fill normally."
+    "same-day (0DTE) entries and exits. Straddles (long_/short_straddles) open both legs "
+    "at the strike nearest the close by default (\"strike_selection\": \"atm\"; set "
+    "\"delta\" to use leg deltas). \"min_entry_dte\" (default 1 when exit_dte is 0) stops "
+    "entries on the expiry day. Expiring contracts UW does not quote on expiry day settle "
+    "at intrinsic value."
 )
 
 
@@ -92,6 +95,8 @@ def run_options_backtest_tool(run_dir: str) -> str:
         "window": [result["settings"]["start_date"], result["settings"]["end_date"]],
         "sessions": result["sessions"],
         "chain_rows": result["chain_rows"],
+        "strike_selection": result.get("strike_selection"),
+        "expiry_settled_at_intrinsic": result.get("expiry_fills", 0),
         "metrics": {k: metrics.get(k) for k in keep if k in metrics},
         "equity_basis": "realized P&L only; open positions are not marked to market",
         "artifacts": result["artifacts"],

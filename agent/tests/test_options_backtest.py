@@ -134,9 +134,83 @@ def test_load_chain_caches_finished_days(tmp_path: Path, monkeypatch: pytest.Mon
     first = uw_chain.load_chain("TEST.US", days, max_dte=7, fetch_rows=fetch)
     second = uw_chain.load_chain("TEST", days, max_dte=7, fetch_rows=fetch)
     assert calls == days
-    assert (tmp_path / "TEST" / f"{days[0]}.csv.gz").is_file()
+    assert (tmp_path / "TEST" / f"{days[0]}.{uw_chain.CACHE_VERSION}.csv.gz").is_file()
     pd.testing.assert_frame_equal(first, second)
     assert ((first["expiration"] - first["quote_date"]).dt.days <= 7).all()
+
+
+def test_fetch_day_rows_starts_at_page_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    """UW pages are 0-based; page 0 holds the busiest contracts."""
+    seen: List[int] = []
+
+    def fake_page(ticker: str, day: str, page: int, key: str) -> List[Dict[str, Any]]:
+        seen.append(page)
+        return [{"option_symbol": f"X{page}"}] * (uw_chain.PAGE_SIZE if page < 2 else 3)
+
+    monkeypatch.setattr(uw_chain, "_get_page", fake_page)
+    rows = uw_chain.fetch_day_rows("GLD", "2026-11-20", "k")
+    assert seen == [0, 1, 2]
+    assert len(rows) == 2 * uw_chain.PAGE_SIZE + 3
+
+
+def _pair_chain() -> pd.DataFrame:
+    """One quote date, one expiry, strikes 98/100/102 for calls and puts."""
+    rows = []
+    for strike in (98.0, 100.0, 102.0):
+        for cp, delta in (("c", 0.7 - (strike - 98) * 0.1), ("p", -0.3 - (strike - 98) * 0.1)):
+            rows.append(
+                {
+                    "underlying_symbol": "T",
+                    "option_type": cp,
+                    "expiration": pd.Timestamp("2026-03-06"),
+                    "quote_date": pd.Timestamp("2026-03-04"),
+                    "strike": strike,
+                    "bid": 1.0,
+                    "ask": 1.2,
+                    "delta": delta,
+                    "underlying_price": 100.6,
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def test_atm_relabel_marks_strike_nearest_spot() -> None:
+    chain = runner.relabel_deltas(_pair_chain(), atm=True, min_entry_dte=1)
+    atm = chain[chain["delta"].abs() == 0.5]
+    assert set(atm["strike"]) == {100.0}
+    assert set(atm["option_type"]) == {"c", "p"}
+    assert (chain.loc[chain["strike"] != 100.0, "delta"].abs() == 0.01).all()
+    assert "delta_raw" in chain.columns
+
+
+def test_min_entry_dte_blocks_entries_only() -> None:
+    chain = _pair_chain()
+    chain["quote_date"] = chain["expiration"]  # expiry day
+    out = runner.relabel_deltas(chain, atm=True, min_entry_dte=1)
+    assert (out["delta"] == 0.0).all()
+    assert len(out) == len(chain)  # quotes stay for exits
+
+
+def test_fill_expiry_quotes_settles_at_intrinsic() -> None:
+    chain = _pair_chain()
+    closes = pd.Series({pd.Timestamp("2026-03-04"): 100.6, pd.Timestamp("2026-03-06"): 101.0})
+    expiry_day = chain.iloc[:2].assign(quote_date=pd.Timestamp("2026-03-06"))  # 98 c/p quoted
+    filled, added = runner.fill_expiry_quotes(pd.concat([chain, expiry_day], ignore_index=True), closes)
+    assert added == 4  # 100 and 102, call and put
+    settle = filled[(filled["quote_date"] == "2026-03-06") & (filled["strike"] == 100.0)].set_index("option_type")
+    assert settle.loc["c", "bid"] == settle.loc["c", "ask"] == 1.0
+    assert settle.loc["p", "bid"] == 0.0
+
+
+def test_parse_config_atm_default_for_straddles() -> None:
+    base = {"underlying": "GLD", "start_date": "2026-01-02", "end_date": "2026-02-02"}
+    settings = runner.parse_config({**base, "strategy": "short_straddles", "params": {"max_entry_dte": 2}})
+    assert settings["strike_selection"] == "atm"
+    assert settings["min_entry_dte"] == 1
+    assert settings["params"]["leg1_delta"] == runner.ATM_DELTA_WINDOW
+    assert runner.parse_config({**base, "strategy": "short_puts"})["strike_selection"] == "delta"
+    with pytest.raises(runner.OptionsBacktestError):
+        runner.parse_config({**base, "strategy": "short_puts", "strike_selection": "atm"})
 
 
 def test_parse_config_defaults_and_errors() -> None:
@@ -216,6 +290,15 @@ def test_run_writes_ui_artifacts(tmp_path: Path) -> None:
     from src.api.run_artifacts import load_backtest_metrics
 
     assert load_backtest_metrics(run_dir) is not None
+
+
+def test_atm_straddles_open_at_one_strike(tmp_path: Path) -> None:
+    pytest.importorskip("optopsy")
+    run_dir = tmp_path / "straddle"
+    _write_config(run_dir, strategy="short_straddles", params={"max_entry_dte": 4, "exit_dte": 0}, max_positions=2)
+    result = runner.run_options_backtest(run_dir, chain_loader=_chain_loader, closes_loader=_fake_closes)
+    assert result["strike_selection"] == "atm"
+    assert result["metrics"]["trade_count"] >= 2
 
 
 def test_unknown_strategy_is_rejected(tmp_path: Path) -> None:

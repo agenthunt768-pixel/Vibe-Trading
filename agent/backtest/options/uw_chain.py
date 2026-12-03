@@ -2,7 +2,7 @@
 
 [Unusual Whales fork] UW serves a full chain for a past session from
 
-  GET /api/stock/{ticker}/option-contracts?date=YYYY-MM-DD&limit=500&page=N
+  GET /api/stock/{ticker}/option-contracts?date=YYYY-MM-DD&limit=500&page=N  (N from 0)
 
 Each row is one contract at that day's close: NBBO bid/ask, delta and the other
 greeks, implied volatility, volume and open interest. Rows come sorted by
@@ -11,7 +11,7 @@ reaches depends on the UW plan; an earlier date answers HTTP 403
 ``historic_data_access_missing``.
 
 Each finished session is cached as gzip CSV under
-``~/.vibe-trading/cache/uw_option_chains/<TICKER>/<date>.csv.gz`` so reruns
+``~/.vibe-trading/cache/uw_option_chains/<TICKER>/<date>.<version>.csv.gz`` so reruns
 and parameter sweeps cost no further calls. Today's session is never cached
 because it is still changing.
 """
@@ -42,6 +42,9 @@ DEFAULT_MIN_INTERVAL_S = 0.5
 # Extra tries for a page that hits 429, a 5xx or a dropped connection.
 RETRIES = 3
 CACHE_DIR_ENV = "VIBE_TRADING_UW_CHAIN_CACHE"
+# Bumped when cached rows change meaning; older files are ignored.
+# v2: first build skipped page 0 (UW pages are 0-based).
+CACHE_VERSION = "v2"
 
 #: Columns Optopsy requires, then the optional ones it uses when present.
 REQUIRED_COLUMNS = [
@@ -222,7 +225,8 @@ def _get_page(ticker: str, quote_date: str, page: int, key: str) -> List[Dict[st
 def fetch_day_rows(ticker: str, quote_date: str, key: str) -> List[Dict[str, Any]]:
     """All pages of one session's chain."""
     rows: List[Dict[str, Any]] = []
-    for page in range(1, MAX_PAGES + 1):
+    # UW pages are 0-based: page=0 holds the 500 highest-volume contracts.
+    for page in range(MAX_PAGES):
         batch = _get_page(ticker, quote_date, page, key)
         rows.extend(batch)
         if len(batch) < PAGE_SIZE:
@@ -233,7 +237,7 @@ def fetch_day_rows(ticker: str, quote_date: str, key: str) -> List[Dict[str, Any
 
 
 def _cache_path(ticker: str, quote_date: str) -> Path:
-    return cache_root() / ticker / f"{quote_date}.csv.gz"
+    return cache_root() / ticker / f"{quote_date}.{CACHE_VERSION}.csv.gz"
 
 
 def _read_cache(path: Path) -> Optional[pd.DataFrame]:

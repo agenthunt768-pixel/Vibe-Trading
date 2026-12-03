@@ -143,8 +143,8 @@ off; say so instead of guessing.
   Do not hand-write a pricing script for this.
 - Pick `params` from the tool description (`max_entry_dte`, `exit_dte`,
   per-leg `leg1_delta`..., `stop_loss`, `take_profit`, `max_hold_days`).
-  Straddles need a call and a put at one strike and find few trades; prefer
-  strangles or single legs unless the user insists.
+  Straddles open at the strike nearest the close automatically (ATM mode);
+  for 1-2 DTE straddles held to expiry use `max_entry_dte: 2, exit_dte: 0`.
 - Chains cost about 14 calls per day uncached (about 7 seconds), so a year
   takes roughly half an hour the first time. Say so, or start with a month.
 - History starts 2024-01-04 on this plan. End-of-day only: no intraday or

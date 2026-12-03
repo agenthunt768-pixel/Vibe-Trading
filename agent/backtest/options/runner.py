@@ -20,8 +20,15 @@ fork.
         "leg2_delta": {"target": 0.16, "min": 0.10, "max": 0.22}
       },
       "capital": 100000, "quantity": 1, "max_positions": 1,
-      "selector": "nearest", "commission_per_contract": 0.65
+      "selector": "nearest", "commission_per_contract": 0.65,
+      "strike_selection": "delta",      # straddles default to "atm"
+      "min_entry_dte": 1                # default 1 when exit_dte is 0
     }
+
+Straddles default to ``strike_selection: "atm"``: both legs open at the
+strike nearest the day's close, whatever the deltas (Optopsy's per-leg delta
+targets rarely land a call and a put on one strike). Contracts UW does not
+quote on their expiry day are settled at intrinsic value from the close.
 
 Artifacts (the same files the web UI reads for signal backtests):
 
@@ -63,6 +70,10 @@ OPTOPSY_INSTALL_HINT = (
 DEFAULT_MAX_ENTRY_DTE = 45
 #: Most sessions one run may fetch (about one year of trading days).
 MAX_SESSIONS = 260
+#: Strategies whose call and put share one strike; they default to the ATM
+#: strike at entry instead of per-leg delta targets (see :func:`mark_atm`).
+ATM_STRATEGIES = frozenset({"long_straddles", "short_straddles"})
+ATM_DELTA_WINDOW = {"target": 0.5, "min": 0.45, "max": 0.55}
 _SIMULATE_KEYS = ("capital", "quantity", "max_positions", "multiplier", "selector")
 _DTE_PARAM_KEYS = ("max_entry_dte", "back_dte_max", "front_dte_max")
 
@@ -154,8 +165,30 @@ def parse_config(config: Dict[str, Any]) -> Dict[str, Any]:
             simulate[key] = config[key]
     simulate["capital"] = float(simulate["capital"])
 
+    strike_selection = str(
+        config.get("strike_selection") or ("atm" if strategy in ATM_STRATEGIES else "delta")
+    ).lower()
+    if strike_selection not in ("atm", "delta"):
+        raise OptionsBacktestError("strike_selection must be 'atm' or 'delta'")
+    if strike_selection == "atm" and strategy not in ATM_STRATEGIES:
+        raise OptionsBacktestError(
+            f"strike_selection 'atm' works with {', '.join(sorted(ATM_STRATEGIES))}; use leg deltas for {strategy}"
+        )
+    min_entry_dte = config.get("min_entry_dte")
+    if min_entry_dte is None:
+        # Holding to expiry (exit_dte 0): never open on the expiry day itself.
+        min_entry_dte = 1 if int(params.get("exit_dte", 0)) == 0 else 0
+    min_entry_dte = int(min_entry_dte)
+    if strike_selection == "atm":
+        # Every candidate strike is relabeled to delta 0.50 (ATM) or not, so
+        # the legs' delta window only has to admit 0.50.
+        for leg in ("leg1_delta", "leg2_delta"):
+            params[leg] = dict(ATM_DELTA_WINDOW)
+
     max_dte = max(int(params[k]) for k in _DTE_PARAM_KEYS if params.get(k) is not None)
     return {
+        "strike_selection": strike_selection,
+        "min_entry_dte": min_entry_dte,
         "code": code,
         "ticker": uw_chain.to_uw_ticker(code),
         "start_date": start.strftime("%Y-%m-%d"),
@@ -214,6 +247,117 @@ def attach_underlying(chain: pd.DataFrame, closes: pd.Series) -> pd.DataFrame:
     chain["underlying_price"] = chain["quote_date"].map(closes)
     if chain["underlying_price"].isna().all():
         return chain.drop(columns=["underlying_price"])
+    return chain
+
+
+def fill_expiry_quotes(chain: pd.DataFrame, closes: pd.Series) -> tuple[pd.DataFrame, int]:
+    """Settle contracts at intrinsic value on their expiry day when UW has no quote.
+
+    UW's dated chain lists only some expiring contracts on their last day
+    (GLD on 2026-11-05: 15 of a few hundred), so trades held to expiry would
+    have no exit and silently vanish. Each contract quoted before its expiry
+    but missing on the expiry session gets a row there with bid = ask =
+    intrinsic value at that day's close, the usual end-of-day settlement.
+
+    Returns:
+        The chain with the added rows, and how many were added.
+    """
+    if chain.empty or closes.empty:
+        return chain, 0
+    keys = ["underlying_symbol", "option_type", "expiration", "strike"]
+    sessions = set(chain["quote_date"].unique())
+    before = chain[(chain["quote_date"] < chain["expiration"]) & chain["expiration"].isin(sessions)]
+    if before.empty:
+        return chain, 0
+    contracts = before[keys].drop_duplicates()
+    quoted = chain.loc[chain["quote_date"] == chain["expiration"], keys].drop_duplicates()
+    missing = contracts.merge(quoted, on=keys, how="left", indicator=True)
+    missing = missing[missing["_merge"] == "left_only"].drop(columns="_merge")
+    spot = missing["expiration"].map(closes)
+    missing = missing[spot.notna()].copy()
+    if missing.empty:
+        return chain, 0
+    spot = spot[spot.notna()]
+    is_call = missing["option_type"] == "c"
+    intrinsic = (spot - missing["strike"]).where(is_call, missing["strike"] - spot).clip(lower=0.0).round(2)
+    itm = intrinsic > 0
+    missing["quote_date"] = missing["expiration"]
+    missing["bid"] = intrinsic
+    missing["ask"] = intrinsic
+    missing["delta"] = itm.astype(float).where(is_call, -itm.astype(float))
+    missing["underlying_price"] = spot
+    for column in ("gamma", "theta", "vega", "volume"):
+        missing[column] = 0.0
+    for column in ("implied_volatility", "open_interest"):
+        missing[column] = float("nan")
+    columns = [c for c in chain.columns]
+    filled = pd.concat([chain, missing.reindex(columns=columns)], ignore_index=True)
+    filled = filled.sort_values(["quote_date", "expiration", "strike", "option_type"], kind="mergesort")
+    return filled.reset_index(drop=True), int(len(missing))
+
+
+def atm_strikes(chain: pd.DataFrame) -> pd.DataFrame:
+    """The at-the-money strike for each quote date and expiration.
+
+    ATM is the strike, listed as both a call and a put, nearest the day's
+    close (``underlying_price``). Without a close it is the strike where call
+    and put mids are closest (put-call parity). Ties go to the lower strike.
+
+    Returns:
+        Frame with ``quote_date``, ``expiration``, ``strike``.
+    """
+    mids = chain.assign(mid=(chain["bid"] + chain["ask"]) / 2.0)
+    pairs = mids.pivot_table(
+        index=["quote_date", "expiration", "strike"], columns="option_type", values="mid", aggfunc="first"
+    )
+    if "c" not in pairs.columns or "p" not in pairs.columns:
+        return pd.DataFrame(columns=["quote_date", "expiration", "strike"])
+    pairs = pairs.dropna(subset=["c", "p"]).reset_index().sort_values(["quote_date", "expiration", "strike"])
+    if pairs.empty:
+        return pd.DataFrame(columns=["quote_date", "expiration", "strike"])
+    parity_gap = (pairs["c"] - pairs["p"]).abs()
+    keys = ["quote_date", "expiration"]
+    parity_strike = pairs.loc[parity_gap.groupby([pairs[k] for k in keys]).idxmin(), keys + ["strike"]]
+    parity_ref = parity_strike.set_index(keys)["strike"]
+    ref = pd.Series(float("nan"), index=pairs.index)
+    if "underlying_price" in chain.columns:
+        spot = chain.groupby("quote_date")["underlying_price"].first()
+        ref = pairs["quote_date"].map(spot)
+    fallback = pd.Series(list(zip(pairs["quote_date"], pairs["expiration"])), index=pairs.index).map(parity_ref)
+    ref = ref.fillna(fallback)
+    distance = (pairs["strike"] - ref).abs()
+    picked = distance.groupby([pairs[k] for k in keys]).idxmin()
+    return pairs.loc[picked, keys + ["strike"]].reset_index(drop=True)
+
+
+def relabel_deltas(chain: pd.DataFrame, *, atm: bool, min_entry_dte: int) -> pd.DataFrame:
+    """Steer Optopsy's delta-based strike choice without dropping any quote.
+
+    Optopsy picks entry strikes by delta, but exits only need the same
+    contract's later quote, so rewriting ``delta`` changes which contracts
+    can open a trade and nothing else. The UW delta is kept in ``delta_raw``.
+
+    * ``atm``: the ATM strike (:func:`atm_strikes`) of every quote date and
+      expiration gets delta +0.50 (call) / -0.50 (put); other strikes get
+      +/-0.01, outside :data:`ATM_DELTA_WINDOW`. Both straddle legs then open
+      at the same strike, wherever the real deltas sit.
+    * ``min_entry_dte``: quotes closer to expiry than this get delta 0, so
+      no trade opens on them (they still serve as exits).
+    """
+    if chain.empty:
+        return chain
+    chain = chain.copy()
+    chain["delta_raw"] = chain["delta"]
+    sign = chain["option_type"].map({"c": 1.0, "p": -1.0}).fillna(1.0)
+    if atm:
+        marks = atm_strikes(chain).assign(_atm=True)
+        merged = chain.merge(marks, on=["quote_date", "expiration", "strike"], how="left")
+        is_atm = merged["_atm"].eq(True).to_numpy()
+        chain["delta"] = sign * 0.01
+        chain.loc[is_atm, "delta"] = sign[is_atm] * 0.5
+    if min_entry_dte > 0:
+        dte = (chain["expiration"] - chain["quote_date"]).dt.days
+        chain.loc[dte < min_entry_dte, "delta"] = 0.0
     return chain
 
 
@@ -520,6 +664,12 @@ def run_options_backtest(
     if chain.empty:
         raise OptionsBacktestError("Unusual Whales returned no option quotes for this window")
     chain = attach_underlying(chain, closes)
+    chain, expiry_fills = fill_expiry_quotes(chain, closes)
+    if expiry_fills:
+        say(f"settled {expiry_fills} expiring contracts at intrinsic value (no UW quote on expiry day)")
+    chain = relabel_deltas(
+        chain, atm=settings["strike_selection"] == "atm", min_entry_dte=settings["min_entry_dte"]
+    )
 
     say(f"simulating {settings['strategy']} on {len(chain)} quotes")
     try:
@@ -553,4 +703,6 @@ def run_options_backtest(
         "artifacts": artifacts,
         "sessions": len(sessions),
         "chain_rows": int(len(chain)),
+        "expiry_fills": expiry_fills,
+        "strike_selection": settings["strike_selection"],
     }
