@@ -220,6 +220,9 @@ def _isolated_data_gateway(tmp_path, monkeypatch):
 # --- Unusual Whales fork -----------------------------------------------------
 # Upstream tests load China-market skills by name; show every skill under test.
 os.environ.setdefault("VIBE_TRADING_HIDDEN_SKILLS", "none")
+# Upstream tests pin the bundled playbook catalogue; the fork's UW playbooks are
+# covered by test_uw_playbooks.py, which switches them back on.
+os.environ.setdefault("VIBE_TRADING_UW_PLAYBOOKS", "0")
 
 # These tests pin upstream's README/manifest prose to the loader registry. The
 # fork registers one extra source (unusualwhales) and one extra skill

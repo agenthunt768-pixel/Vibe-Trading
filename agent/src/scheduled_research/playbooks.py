@@ -30,6 +30,7 @@ candidate, which the import system consults *after* file loaders, so
 
 from __future__ import annotations
 
+import os  # Unusual Whales fork
 import re
 import time
 import uuid
@@ -50,6 +51,8 @@ from src.scheduled_research.models import (
 
 _PLAYBOOK_DIR_ENV = "VIBE_TRADING_PLAYBOOK_DIR"
 _BUNDLED_DIR = Path(__file__).resolve().parent / "playbooks"
+_UW_PLAYBOOK_DIR = Path(__file__).resolve().parent / "uw_playbooks"  # Unusual Whales fork
+_UW_PLAYBOOKS_ENV = "VIBE_TRADING_UW_PLAYBOOKS"  # Unusual Whales fork: "0" hides them
 
 # Opening ---, the YAML block, closing ---, then the body. Deliberately stricter
 # than src.agent.frontmatter: playbook metadata carries block sequences of
@@ -371,6 +374,8 @@ def playbook_dirs(directory: Optional[Path] = None) -> List[Path]:
     if override:
         dirs.append(Path(override).expanduser())
     dirs.append(_BUNDLED_DIR)
+    if os.environ.get(_UW_PLAYBOOKS_ENV, "1").strip() != "0":  # Unusual Whales fork
+        dirs.append(_UW_PLAYBOOK_DIR)  # Unusual Whales fork
     return dirs
 
 
