@@ -123,6 +123,7 @@ per-source skill.
 | tiingo | US equities | Yes (`TIINGO_API_KEY`) | Unrestricted | data-routing |
 | fmp | US equities | Yes (`FMP_API_KEY`) | Unrestricted | data-routing |
 | gildata | A-shares (前复权 dailies), HK equities (raw), CN indices | Token + market quotes enabled in Settings; only when the user requests `source="gildata"`, no fallback | Gildata MCP API | data-routing |
+| unusualwhales | US stocks and ETFs (daily split-adjusted, not dividend-adjusted, back to about 2010; intraday up to 120 trading days). Leads `source="auto"` for US equities when `MARKET_DATA_ORDER_US_EQUITY` puts it first (Unusual Whales fork) | Yes (`UW_API_KEY`) | api.unusualwhales.com | unusual-whales |
 
 ## Capability → Tool Routing
 

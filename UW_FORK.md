@@ -39,6 +39,14 @@ Keep the diff small so upstream merges stay clean:
 
    The value must list every source in the chain exactly once. Without
    `UW_API_KEY` the loader reports itself unavailable and the chain moves on.
+
+   A backtest can also ask for UW by name: `"source": "unusualwhales"` in the
+   run's `config.json` (US equities only, needs `UW_API_KEY`, daily bars
+   split-adjusted but not dividend-adjusted, so returns run slightly below
+   Yahoo's). `"source": "auto"` follows the chain above. The source is listed
+   in the MCP `backtest` and `get_market_data` tool descriptions and in the
+   `data-routing` skill's Source Overview table, so MCP clients and the agent
+   both see it.
 4. **Wide UW results:** `agent/src/tools/uw_result_trim.py`, hooked into
    `agent/src/tools/mcp.py`. Rows wider than 30 fields (for example
    `get_stock_screener`, about 100 fields) are cut to core columns plus the

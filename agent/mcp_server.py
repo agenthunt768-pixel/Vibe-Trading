@@ -862,7 +862,12 @@ def backtest(run_dir: str) -> str:
     - "tushare": China A-shares (requires TUSHARE_TOKEN env var)
     - "akshare": A-shares, US, HK, futures, forex (free, no API key)
     - "ccxt": crypto from 100+ exchanges (free, no API key)
-    - "auto": auto-detect based on symbol format (with fallback)
+    - "unusualwhales": US equities via Unusual Whales (needs UW_API_KEY;
+      daily split-adjusted, not dividend-adjusted; back to about 2010)
+      [Unusual Whales fork]
+    - "auto": auto-detect based on symbol format (with fallback). For US
+      equities auto tries Unusual Whales first when
+      MARKET_DATA_ORDER_US_EQUITY puts unusualwhales first [Unusual Whales fork]
 
     Returns metrics (Sharpe, return, drawdown, etc.) and artifact paths.
     On success the envelope also carries a structured ``summary``: the full
@@ -2190,6 +2195,8 @@ def get_market_data(
     - "ccxt": crypto from 100+ exchanges (free, e.g. BTC/USDT)
     - "mt5": forex/metals from a local MetaTrader 5 terminal (Windows; e.g. EUR/USD, XAUUSD.FX)
     - "gildata": only on user request, with token and market quotes enabled; no fallback
+    - "unusualwhales": US equities via Unusual Whales (needs UW_API_KEY; daily
+      split-adjusted, back to about 2010) [Unusual Whales fork]
     - "auto": auto-detect based on symbol format (with fallback)
 
     Args:
