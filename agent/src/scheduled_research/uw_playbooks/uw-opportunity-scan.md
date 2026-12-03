@@ -9,11 +9,11 @@ data_capabilities:
   - Unusual Whales stock screener rows with next earnings date, IV rank and issue type
   - Unusual Whales open interest changes per ticker and per contract
   - Unusual Whales GEX levels per ticker (gamma flip, call wall, put wall)
-  - A shell for reading and writing one small JSON state file between runs
+  - Reading and writing one small JSON state file between runs
 variables:
   min_premium: "250000"
   top_n: "5"
-  state_file: "~/.vibe-trading/uw-scan/flags.json"
+  state_file: "~/.vibe-trading/uploads/uw-scan/flags.json"
 ---
 
 # UW options opportunity scan
@@ -42,14 +42,15 @@ with the exact names first). Do not use web search for any figure.
 - `get_stock_screener`: next earnings date, IV rank, issue type (pass `ticker`).
 - `get_open_interest_changes`: open interest change per ticker and contract.
 - `get_gex_levels`: gamma flip, call wall and put wall per ticker.
-- `bash`: read and write the state file, and parse any large saved result once.
+- `read_file` and `write_file`: the state file. Scheduled runs have no shell,
+  so do not use `bash`; parse large saved results with `read_file`.
 
 Keep every list call to `limit` 15 and request only the fields you use, so each
 result fits in one piece. Call per-ticker tools only for the final shortlist.
 
 ## Steps
 
-1. **Load the state file.** Read `{{state_file}}` with `bash` (`cat`). If it
+1. **Load the state file.** Read `{{state_file}}` with `read_file`. If it
    does not exist, this is the first run: say so in one line and skip step 2.
 2. **Confirm the previous run.** For each contract in the most recent run in
    the file, call `get_open_interest_changes` for its ticker and find that
@@ -88,7 +89,7 @@ result fits in one piece. Call per-ticker tools only for the final shortlist.
    volume against open interest; IV rank below 40; no earnings before expiry.
    Premium size only breaks ties.
 7. **Save state.** Write the top {{top_n}} back to `{{state_file}}` with
-   `bash` (create the folder if needed). Keep the last 10 runs, newest last,
+   `write_file` (it creates the folder). Keep the last 10 runs, newest last,
    as JSON: `{"runs": [{"run_at": ..., "session_date": ..., "flags":
    [{"ticker", "contract", "direction", "premium", "volume",
    "open_interest", "ask_pct", "bid_pct"}]}]}`. Write valid JSON only.

@@ -51,7 +51,7 @@ def test_renders_and_schedules() -> None:
     job = build_job(SLUG, now_ms=NOW_MS)
     assert job.status is JobStatus.PENDING
     assert "{{" not in job.prompt
-    assert "~/.vibe-trading/uw-scan/flags.json" in job.prompt
+    assert "~/.vibe-trading/uploads/uw-scan/flags.json" in job.prompt
     assert job.next_run_at > NOW_MS
 
 
@@ -70,3 +70,18 @@ def test_keeps_upstream_playbook_rules() -> None:
     assert "No buy, sell, or hold calls" in unwrapped
     assert "Do not place, modify, or cancel any order" in unwrapped
     assert "## Verdict" in body
+
+
+def test_state_file_is_readable_and_writable_without_shell(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Scheduled runs get no shell, so read_file and write_file must both reach it."""
+    from pathlib import Path
+
+    from src.tools.path_utils import allowed_file_roots, allowed_write_roots
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("VIBE_TRADING_HOME", raising=False)
+    state = Path(get_playbook(SLUG).variables["state_file"]).expanduser().resolve()
+    assert any(state.is_relative_to(root) for root in allowed_write_roots())
+    assert any(state.is_relative_to(root) for root in allowed_file_roots())

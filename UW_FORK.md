@@ -74,7 +74,9 @@ Keep the diff small so upstream merges stay clean:
    bid-side puts and pre-earnings flow out of the top list, ranks the rest,
    checks GEX levels, and confirms the previous run's flags with open
    interest changes. Flags persist between runs in
-   `~/.vibe-trading/uw-scan/flags.json` (needs shell tools). Suggested
+   `~/.vibe-trading/uploads/uw-scan/flags.json` through `read_file` and
+   `write_file`: scheduled runs get no shell, and that folder is in both
+   tools' allowed roots and in the `vibe-home` Docker volume. Suggested
    schedule: 06:00 Asia/Singapore, Tuesday to Saturday (after each US
    session). It only runs when the scheduler is on
    (`VIBE_TRADING_ENABLE_SCHEDULER=1` in `agent/.env`); create the job on the
