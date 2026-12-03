@@ -38,7 +38,8 @@ first tool result and use it everywhere as SESSION.
   `read_file` that step file. Never call a tool again for data you already
   saved.
 - Use only `write_file` and `read_file` for files. Do not use `bash`.
-- Only report a data issue when a call returned an error or no rows. If a
+- Before writing `Data gaps`, `read_file` step4 and check each claim against
+  it. Only report a data issue when a call returned an error or no rows. If a
   value is in a step file, it is available. `iv_rank` is a 0-100 number per
   ticker from the stock screener; report the value you got.
 
@@ -47,12 +48,14 @@ first tool result and use it everywhere as SESSION.
 1. **Session and yesterday** (calls: 1 market state, at most {{top_n}} open
    interest).
    Call `mcp_unusualwhales_get_market_state` (no arguments). SESSION = its
-   `date`. Then `read_file` `{{scan_dir}}/flags.json`. If it is missing, write
-   `{"missing": true}` to `{{scan_dir}}/step1.json` and go to step 2. If it
-   exists and its `session` equals SESSION, this run already happened: say so
-   and stop. Otherwise, for each contract in it call
-   `mcp_unusualwhales_get_open_interest_changes` with its ticker and find the
-   contract. Mark CONFIRMED if open interest rose by at least half the saved
+   `date`. Then `read_file` `{{scan_dir}}/flags.json`. If it is missing or has no
+   `flags` list, write `{"missing": true}` to `{{scan_dir}}/step1.json` and go
+   to step 2. If the first 10 characters of its `session` equal SESSION, this
+   run already happened: say so and stop. Otherwise, for each contract in it
+   call `mcp_unusualwhales_get_open_interest_changes` with its `ticker`,
+   `limit` 100 and `fields` ["option_symbol","curr_oi","last_oi",
+   "oi_diff_plain","volume"], and find the row whose `option_symbol` matches
+   the contract. Mark CONFIRMED if open interest rose by at least half the saved
    volume, DROPPED if it was flat or fell, UNKNOWN if the contract is not in
    the result. Write the marks to `{{scan_dir}}/step1.json`.
 
@@ -95,17 +98,18 @@ first tool result and use it everywhere as SESSION.
    proxy) agrees with their flagged contracts' direction; list the rest under
    Excluded with the value. Write to `{{scan_dir}}/step5.json`.
 
-6. **Walls** (calls: at most {{top_n}}). For the top {{top_n}} remaining
-   tickers by premium, call `mcp_unusualwhales_get_gex_levels` once each with
+6. **Rank** (no calls; read step4 and step5 if needed). Order the remaining
+   candidates by: one-sided surge; several strikes or expiries in the same
+   direction; ask % above 90 (bid % for put selling); vol/OI; IV rank below
+   40; no earnings before expiry. Premium only breaks ties. Keep the top
+   {{top_n}} and write them to `{{scan_dir}}/step6_rank.json`.
+
+7. **Walls** (calls: at most {{top_n}}). For exactly the {{top_n}} tickers in
+   step6_rank, call `mcp_unusualwhales_get_gex_levels` once each with
    `ticker`. Right after each call, before the next one, write that ticker's
    `gamma_flip`, `call_wall` and `put_wall` to
-   `{{scan_dir}}/step6_TICKER.json`. Older results may be cleared from your
+   `{{scan_dir}}/step7_TICKER.json`. Older results may be cleared from your
    context, so build the output from these files, not from memory.
-
-7. **Rank** (no calls; read step4 and step6 if needed). Order by: one-sided
-   surge; several strikes or expiries in the same direction; ask % above 90
-   (bid % for put selling); vol/OI; IV rank below 40; no earnings before
-   expiry. Premium only breaks ties.
 
 8. **Save** (no calls). Write the top {{top_n}} to `{{scan_dir}}/flags.json`
    as `{"session": SESSION, "flags": [{"ticker", "contract", "direction",
@@ -139,8 +143,9 @@ Plain markdown that reads well in a chat app (no wide tables), at most about
    calls x / puts x; net delta and its label; confidence (high, med or low)
    and why; risks (earnings before expiry, single trade); invalidation level
    with its source (gamma flip, call wall or put wall). Use the strike only
-   when that ticker's step6 file is missing, and label it "strike, no GEX".
-4. `Spreads/rolls`, `Hedges`, `Earnings flags`, `Excluded`: one line each.
+   when that ticker's step7 file is missing, and label it "strike, no GEX".
+4. `Spreads/rolls`, `Hedges`, `Earnings flags`, `Excluded`: each its own
+   heading, one line per contract under it.
 5. `Data gaps`.
 6. `## Verdict`: the machine-readable tail, and the only section nothing may
    follow. One line per ticker in Top or Yesterday:
