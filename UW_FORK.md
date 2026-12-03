@@ -74,7 +74,27 @@ Keep the diff small so upstream merges stay clean:
    (one marked line in `WelcomeScreen.tsx`) shows clickable UW prompt cards,
    each naming the UW tool to use. English only, kept out of the locale files.
    Rebuild the frontend (`cd frontend && npm run build`) after pulling.
-8. **Tests:** `agent/tests/test_unusualwhales_loader.py` and
+8. **Scheduled UW playbook:** `agent/src/scheduled_research/uw_playbooks/uw-opportunity-scan.md`,
+   searched after upstream's bundled playbooks (marked lines in
+   `agent/src/scheduled_research/playbooks.py`; `VIBE_TRADING_UW_PLAYBOOKS=0`
+   hides it). It scans the options contract screener for ask-side calls,
+   ask-side puts and bid-side puts, moves tail hedges, deep in-the-money
+   bid-side puts and pre-earnings flow out of the top list, ranks the rest,
+   checks GEX levels, and confirms the previous run's flags with open
+   interest changes. Flags persist between runs in
+   `~/.vibe-trading/uploads/uw-scan/flags.json` through `read_file` and
+   `write_file`: scheduled runs get no shell, and that folder is in both
+   tools' allowed roots and in the `vibe-home` Docker volume. Suggested
+   schedule: 06:00 Asia/Singapore, Tuesday to Saturday (after each US
+   session). It only runs when the scheduler is on
+   (`VIBE_TRADING_ENABLE_SCHEDULER=1` in `agent/.env`); create the job on the
+   Scheduled page or with
+   `POST /scheduled-runs/playbooks/uw-opportunity-scan` (body `{}` uses the
+   suggested schedule). Results stay in the app unless the job has a delivery
+   channel (Telegram, email, Slack and so on). Tested in
+   `agent/tests/test_uw_playbooks.py`; `tests/conftest.py` hides it from
+   upstream's catalogue tests.
+9. **Tests:** `agent/tests/test_unusualwhales_loader.py` and
    `agent/tests/test_uw_result_trim.py` (all HTTP mocked), `agent/tests/test_uw_skill_filter.py`, one marked line each
    in `tests/test_loader_contract.py` and `tests/test_registry.py`, and a marked
    block in `tests/conftest.py` that skips upstream's README source and skill
