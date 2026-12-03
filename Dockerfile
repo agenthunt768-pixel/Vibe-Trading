@@ -45,6 +45,12 @@ RUN pip install --no-cache-dir --require-hashes -r requirements-lock.txt
 COPY requirements-channels-lock.txt requirements-channels-lock.txt
 RUN pip install --no-cache-dir --require-hashes -r requirements-channels-lock.txt
 
+# Unusual Whales fork: stats extra (granger/ADF/GARCH).
+# statsmodels + arch back src/quantlib/timeseries (Granger causality, ADF,
+# cointegration, GARCH). Pinned to the versions in the fork's local .venv and
+# placed after the hash-locked layers so those stay cached.
+RUN pip install --no-cache-dir statsmodels==0.15.0 arch==9.0.0
+
 # Copy project + install the CLI entrypoint (editable — the runtime stage
 # re-creates the same /app/agent source tree the .pth file points at).
 # --no-deps because every dependency is already installed from the two locks
