@@ -14,6 +14,7 @@ variables:
   strikes_per_ticker: "5"
   min_new_oi: "1000"
   scan_dir: "~/.vibe-trading/uploads/oi-opps"
+  force: "no"
 ---
 
 # UW new open interest: fields for review
@@ -80,11 +81,17 @@ names not in the result are ignored, so use exactly these):
 1. **Market-wide OI changes** (calls: 1). OI changes with no
    `ticker_symbol`. Save to `{{scan_dir}}/step1_market.json`. Then
    `read_file` `{{scan_dir}}/history.json` exactly once in the whole run. If
-   it exists and its `next` equals the first 10 characters of NEXT, this run
-   already happened: say so and stop. Otherwise add `"history"` to
-   step1_market.json: its `tickers` list, or `"first run"` if the read said
-   not found. A missing history.json is the normal first run, not a data
-   gap: never mention it in Data gaps. Do not read history.json again.
+   it exists and its `next` equals the first 10 characters of NEXT:
+   - FORCE is `{{force}}`. If FORCE is `no`, this run already happened: say
+     so in one line and stop.
+   - If FORCE is `yes`, continue with every step as normal (a forced rerun
+     of the same session), and say "forced rerun" in the first line.
+   Otherwise add `"history"` to step1_market.json: its `tickers` list, or
+   `"first run"` if the read said not found. Use only `ticker` and `days`
+   from it and ignore any other fields an older history.json may carry
+   (never print or mention them). A missing history.json is the normal first
+   run, not a data gap: never mention it in Data gaps. Do not read
+   history.json again.
 
 2. **Pick tickers** (no calls). From step1 keep rows with `oi_diff_plain` >
    0. Drop index and ETF underlyings: SPX, SPXW, XSP, NDX, NDXP, RUT, VIX,
@@ -141,9 +148,12 @@ names not in the result are ignored, so use exactly these):
 
 7. **Save** (no calls). Repeat = "Nth day" when the ticker was also in the
    last saved run (from `"history"` in step1_market.json), "new" otherwise,
-   "first run" when there was no history. Write `{{scan_dir}}/history.json`
+   "first run" when there was no history. On a forced rerun of the same
+   session, the saved run is this same session: keep each listed ticker's
+   `days` unchanged instead of adding 1. Write `{{scan_dir}}/history.json`
    as `{"next": NEXT first 10 characters, "d": D first 10 characters,
-   "tickers": [{"ticker", "new_oi", "days"}]}`. Write nothing else into it.
+   "tickers": [{"ticker", "new_oi", "days"}]}`, replacing the whole file.
+   Write nothing else into it (no lean or percentage fields).
 
 ## When data is missing
 
