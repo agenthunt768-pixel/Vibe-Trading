@@ -37,6 +37,20 @@ buyers est. = `oi_diff_plain` x `prev_ask_volume` / sided, writers est. =
 `oi_diff_plain` - buyers est. This is an estimate from trade side, not a
 record of who opened each contract. Label it "est." everywhere.
 
+## Costs per contract
+
+Both come from the same call, no extra calls.
+- **Bid-ask cost**: `last_bid` and `last_ask` are the last quote of session
+  D (per share). Bid-ask cost = (`last_ask` - `last_bid`) x 100, in $ per
+  contract, and spread % = (`last_ask` - `last_bid`) / mid x 100, with mid
+  = (`last_bid` + `last_ask`) / 2. Write it as `$15 (1.8%)`. If either quote
+  is missing or zero, write `n/a`.
+- **Order filled cost**: `avg_price` is the volume-weighted average fill on
+  D (per share). Avg fill = `avg_price` x 100 in $ per contract; total filled
+  = `prev_total_premium`. Write it as `$1,633 · $38.0M`. Both cover all of
+  D's volume in that contract, not only the newly opened contracts; say so
+  once in the notes.
+
 ## Rules
 
 - First call `load_tools` with this exact name (full prefix, nothing else):
@@ -44,7 +58,8 @@ record of who opened each contract. Label it "est." everywhere.
 - **Always pass `fields`**, exactly this list:
   ["option_symbol","underlying_symbol","last_date","curr_date","last_oi",
   "curr_oi","oi_diff_plain","volume","prev_ask_volume","prev_bid_volume",
-  "prev_mid_volume","prev_multi_leg_volume","prev_total_premium"].
+  "prev_mid_volume","prev_multi_leg_volume","prev_total_premium",
+  "last_bid","last_ask","avg_price"].
   Unknown field names are dropped silently, so never invent one. If a field
   is missing, check `uw_trim.available_fields` and report it under Data gaps.
 - Every call returns at most 50 rows (the server's cap). That is normal: pass
@@ -165,10 +180,11 @@ Plain markdown for a chat app.
    low confidence)" when spreads is above 60%.
 3. `### Tables`: for each ticker, a `#### TICKER` heading and, per expiry, a
    line `Exp YYYY-MM-DD` and a markdown table with exactly these columns:
-   | Strike | OI at start of <D weekday> | Added <D weekday> | Opened by buyers (est.) | Opened by writers (est.) | OI at start of <NEXT weekday> |
+   | Strike | OI at start of <D weekday> | Added <D weekday> | Opened by buyers (est.) | Opened by writers (est.) | OI at start of <NEXT weekday> | Bid / Ask | Bid-ask cost | Filled cost |
    Thousands separators. After the last expiry table of a ticker, one line:
    `**Total (shown strikes):** OI at start of <D weekday> N · added N ·
-   buyers ~N (X%) · writers ~N (Y%) · OI at start of <NEXT weekday> N`.
+   buyers ~N (X%) · writers ~N (Y%) · OI at start of <NEXT weekday> N ·
+   total filled $N`. Bid / Ask cells as `16.20 / 16.50` (per share).
    Do not put the total as a loose table row. Footnotes under it, one line
    each; when every row is a spread row, write one line "all rows mostly
    spreads" instead of listing each.
