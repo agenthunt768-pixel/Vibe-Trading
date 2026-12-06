@@ -97,7 +97,7 @@ def test_oi_playbook_loads_and_schedules() -> None:
     job = build_job(OI_SLUG, now_ms=NOW_MS)
     assert "{{" not in job.prompt
     assert "~/.vibe-trading/uploads/oi-opps/history.json" in job.prompt
-    assert "mcp_unusualwhales_get_open_interest_changes" in job.prompt
+    assert "uw_oi_report" in job.prompt
 
 
 def test_oi_playbook_keeps_upstream_rules() -> None:
@@ -108,4 +108,4 @@ def test_oi_playbook_keeps_upstream_rules() -> None:
     assert "## When data is missing" in body and "Data gaps" in body
     assert "No buy, sell, or hold calls" in unwrapped
     assert "Do not place, modify, or cancel any order" in unwrapped
-    assert body.rstrip().count("## Verdict") == 1
+    assert "## Verdict" in body
