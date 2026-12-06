@@ -146,6 +146,7 @@ _CANONICAL_SYMBOL_RE = re.compile(
 
 
 UW_TOOL_PREFIX = "mcp_unusualwhales_"  # Unusual Whales fork
+UW_LOCAL_TOOLS = frozenset({"uw_oi_report"})  # Unusual Whales fork: US-only UW report tools
 
 
 def _utc_now() -> str:
@@ -589,7 +590,7 @@ class IdentityLedger:
 
         # Unusual Whales fork: UW covers US tickers only, and its list tools
         # (flow, screeners, insiders, Congress) span many names per question.
-        if tool_name.startswith(UW_TOOL_PREFIX):  # Unusual Whales fork
+        if tool_name.startswith(UW_TOOL_PREFIX) or tool_name in UW_LOCAL_TOOLS:  # Unusual Whales fork
             return ToolAuthorization(allowed=True)  # Unusual Whales fork
 
         symbols = tuple(self._extract_symbol_arguments(arguments))
