@@ -69,6 +69,11 @@ names not in the result are ignored, so use exactly these):
   `read_file`. Never call a tool again for data you already saved, and write
   each step file once.
 - Every call returns at most 50 rows. That is normal, never a data gap.
+- `{{scan_dir}}/` may still hold step and report files from earlier runs.
+  Never read them: the only earlier file you may read is history.json.
+  Every step file and report file used in this reply must be written by
+  this run, from tool calls made in this run. Do not use `bash` to look
+  around the folder or at earlier runs.
 - Use only `write_file` and `read_file` for files. Do not use `bash` or web
   search.
 - Decode contracts from `option_symbol` (`TICKER YYMMDD C|P STRIKE*1000`, e.g.
