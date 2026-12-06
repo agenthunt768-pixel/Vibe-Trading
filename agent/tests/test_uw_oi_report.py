@@ -16,9 +16,12 @@ def _hist(symbol_rows):
 
 
 def _day(date, oi, vol, ask, bid, mid, delta, nb, na, avg, close):
-    return {"date": f"{date}T00:00:00.000Z", "open_interest": oi, "volume": vol, "ask_volume": ask,
-            "bid_volume": bid, "mid_volume": mid, "delta": delta, "nbbo_bid": nb, "nbbo_ask": na,
-            "avg_price": avg, "underlying_close": close}
+    row = {"date": f"{date}T00:00:00.000Z", "open_interest": oi, "volume": vol, "ask_volume": ask,
+           "bid_volume": bid, "mid_volume": mid, "nbbo_bid": nb, "nbbo_ask": na,
+           "avg_price": avg, "underlying_close": close, "implied_volatility": "0.35"}
+    if delta is not None:
+        row["delta"] = delta
+    return row
 
 
 MSFT_505 = [
@@ -129,3 +132,18 @@ def test_tool_actions(tmp_path, monkeypatch) -> None:
     assert section["markdown"].startswith("### MSFT")
     assert len(section["markdown"]) < 10_000
     assert json.loads(tool.execute(action="scan"))["status"] == "already_done"
+
+
+def test_bs_delta_used_when_history_has_no_delta() -> None:
+    occ = m.parse_occ("MSFT270219C00505000")
+    row = _day("2026-12-03", 368, 100, 60, 40, 0, None, 1.0, 1.1, 1.0, 467.11)
+    out = m._summarise(row, "D", 368, 10, occ=occ)
+    assert 0.2 < out["delta"] < 0.5
+    put = m.bs_delta("P", 467.11, 505, 0.35, "2026-12-03", "2027-02-19")
+    assert put == pytest.approx(out["delta"] - 1)
+
+
+def test_crossed_and_no_bid_quotes() -> None:
+    base = {"avg_price": 1.0, "volume": 10}
+    assert m._cost_cells({**base, "nbbo_bid": 8.50, "nbbo_ask": 8.45})[1] == "n/a (crossed)"
+    assert m._cost_cells({**base, "nbbo_bid": 0.0, "nbbo_ask": 0.02})[1] == "n/a (no bid)"

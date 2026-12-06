@@ -22,6 +22,7 @@ estimates from ask vs bid volume. REST endpoints (UW public API):
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import time
@@ -136,6 +137,28 @@ def parse_occ(symbol: str) -> Optional[Dict[str, Any]]:
 
 # --------------------------------------------------------------------------- compute
 
+RISK_FREE = 0.04
+
+
+def bs_delta(cp: str, spot: Optional[float], strike: float, iv: Optional[float],
+             day: str, expiry: str) -> Optional[float]:
+    """Black-Scholes delta from UW's implied volatility and the day's close.
+
+    UW's contract history has no delta column, so delta is derived from the
+    row's ``implied_volatility`` and ``underlying_close`` (no dividends, 4%
+    rate, at least half a day to expiry).
+    """
+    if spot is None or iv is None or spot <= 0 or iv <= 0 or strike <= 0:
+        return None
+    try:
+        days = (_date.fromisoformat(expiry) - _date.fromisoformat(day[:10])).days
+    except ValueError:
+        return None
+    t = max(days, 0.5) / 365.0
+    d1 = (math.log(spot / strike) + (RISK_FREE + iv * iv / 2) * t) / (iv * math.sqrt(t))
+    n = 0.5 * (1 + math.erf(d1 / math.sqrt(2)))
+    return n if cp == "C" else n - 1
+
 
 def split_new_oi(added: Optional[float], ask: Optional[float], bid: Optional[float]):
     """Buyers/writers estimate for OI added, from ask vs bid volume."""
@@ -150,7 +173,8 @@ def split_new_oi(added: Optional[float], ask: Optional[float], bid: Optional[flo
     return buyers, added - buyers, ""
 
 
-def day_rows(history: List[Dict[str, Any]], d: str, next_day: str) -> List[Dict[str, Any]]:
+def day_rows(history: List[Dict[str, Any]], d: str, next_day: str,
+             occ: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     """D-2, D-1, D and NEXT rows for one contract from its daily history.
 
     A history row's ``open_interest`` is the OI at the start of that day, so
@@ -174,19 +198,23 @@ def day_rows(history: List[Dict[str, Any]], d: str, next_day: str) -> List[Dict[
         oi_start = _num(row.get("open_interest"))
         oi_next = _num(nxt.get("open_interest")) if nxt else None
         added = oi_next - oi_start if (oi_start is not None and oi_next is not None) else None
-        out.append(_summarise(row, tag, oi_start, added))
+        out.append(_summarise(row, tag, oi_start, added, occ=occ))
     if idx + 1 < len(rows) and dates[idx + 1] == next_day:
         row = rows[idx + 1]
-        out.append(_summarise(row, "NEXT", _num(row.get("open_interest")), None, pending=True))
+        out.append(_summarise(row, "NEXT", _num(row.get("open_interest")), None, pending=True, occ=occ))
     return out
 
 
-def _summarise(row: Dict[str, Any], tag: str, oi_start, added, pending: bool = False) -> Dict[str, Any]:
+def _summarise(row: Dict[str, Any], tag: str, oi_start, added, pending: bool = False,
+               occ: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     ask = _num(row.get("ask_volume"))
     bid = _num(row.get("bid_volume"))
     mid = _num(row.get("mid_volume"))
     volume = _num(row.get("volume"))
     delta = _num(row.get("delta"))
+    if delta is None and occ:
+        delta = bs_delta(occ["cp"], _num(row.get("underlying_close")), occ["strike"],
+                         _num(row.get("implied_volatility")), str(row.get("date")), occ["expiry"])
     buyers, writers, note = (None, None, "pending") if pending else split_new_oi(added, ask, bid)
     net_delta = (ask - bid) * delta * 100 if None not in (ask, bid, delta) else None
     nb, na = _num(row.get("nbbo_bid")), _num(row.get("nbbo_ask"))
@@ -255,6 +283,10 @@ def _cost_cells(r: Dict[str, Any]) -> List[str]:
     nb, na = r["nbbo_bid"], r["nbbo_ask"]
     if nb is None or na is None or na <= 0:
         bid_ask, spread = "n/a", "n/a"
+    elif nb <= 0:
+        bid_ask, spread = f"{nb:.2f} / {na:.2f}", "n/a (no bid)"
+    elif nb > na:
+        bid_ask, spread = f"{nb:.2f} / {na:.2f}", "n/a (crossed)"
     else:
         bid_ask = f"{nb:.2f} / {na:.2f}"
         mid = (nb + na) / 2
@@ -340,12 +372,13 @@ def render_header(scan: Dict[str, Any]) -> str:
         first += " · forced rerun"
     lines = [first, "", "### Tickers", ""]
     for e in scan["tickers"]:
-        earnings = e.get("next_earnings_date") or "n/a"
         price = e.get("stock_price")
+        earnings = e.get("next_earnings_date")
         lines.append(
-            f"- {e['ticker']} · stock {'n/a' if price is None else f'${price:,.2f}'} · "
+            f"- {e['ticker']} · close on D {'n/a' if price is None else f'${price:,.2f}'} · "
             f"new OI on D {_commas(e['new_oi'])} · premium {_money(e['premium'])} · "
-            f"earnings {str(earnings)[:10]} · {e.get('repeat', 'new')}"
+            + (f"earnings {str(earnings)[:10]} · " if earnings else "")
+            + f"{e.get('repeat', 'new')}"
         )
     if not scan["tickers"]:
         lines.append("no data retrieved")
@@ -357,7 +390,9 @@ def render_footer(scan: Dict[str, Any]) -> str:
         "### Notes",
         "",
         "- Opened by buyers/writers are estimates: OI added split by ask vs bid volume that day.",
+        "- Delta is Black-Scholes from UW's implied volatility and that day's close (UW's history has no delta column).",
         "- Net delta = (ask vol - bid vol) x delta x 100, in shares; it assumes ask = bought, bid = sold.",
+        "- Bid / Ask is the end-of-day quote; bid-ask cost shows n/a when the quote is crossed or has no bid.",
         "- Filled cost = average fill per contract and total traded that day (all volume, not only new contracts).",
         "- NEXT rows: that session's OI change is published after it, so it is pending.",
     ]
@@ -499,7 +534,7 @@ def run_scan(
             for h in hist:
                 if h.get("date"):
                     all_dates[str(h["date"])[:10]] = None
-            rows = day_rows(hist, d, next_day)
+            rows = day_rows(hist, d, next_day, occ)
             if hist and not rows:
                 gaps.append(f"{t} {occ['label']} exp {occ['expiry']}: history has no row for D")
             for dr in rows:
@@ -519,6 +554,8 @@ def run_scan(
                 if dr["net_delta"] is not None and not dr["pending"]:
                     net_by_day[dr["date"]] = net_by_day.get(dr["date"], 0.0) + dr["net_delta"]
         entry["closes"] = closes
+        if closes.get(d) is not None:
+            entry["stock_price"] = closes[d]
         entry["net_delta_by_day"] = net_by_day
         entries.append(entry)
 
