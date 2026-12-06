@@ -168,7 +168,9 @@ def split_new_oi(added: Optional[float], ask: Optional[float], bid: Optional[flo
     """Buyers/writers estimate for OI added, from ask vs bid volume."""
     if added is None:
         return None, None, "n/a"
-    if added <= 0:
+    if added == 0:
+        return None, None, "no change"
+    if added < 0:
         return None, None, "net closed"
     sided = (ask or 0) + (bid or 0)
     if sided <= 0:
@@ -545,7 +547,13 @@ def run_scan(
             if hist and not rows:
                 gaps.append(f"{t} {occ['label']} exp {occ['expiry']}: history has no row for D")
             for dr in rows:
-                if not dr["pending"] and dr["volume"] and dr["mid"] and dr["mid"] / dr["volume"] > 0.3:
+                sided = (dr["ask"] or 0) + (dr["bid"] or 0)
+                label = f"{t} {occ['label']} exp {occ['expiry']} on {_day_label(dr['date'])}"
+                if not dr["pending"] and dr["buyers"] is not None and dr["volume"] and sided / dr["volume"] < 0.5:
+                    mid_notes.append(
+                        f"{label}: only {sided / dr['volume']:.0%} of volume has a side, buyer/writer split unreliable"
+                    )
+                elif not dr["pending"] and dr["volume"] and dr["mid"] and dr["mid"] / dr["volume"] > 0.3:
                     mid_notes.append(
                         f"{t} {occ['label']} exp {occ['expiry']} on {_day_label(dr['date'])}: "
                         "large mid volume, side split unreliable"

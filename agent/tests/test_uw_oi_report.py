@@ -154,3 +154,13 @@ def test_expiry_day_delta_and_locked_quote() -> None:
     assert m.bs_delta("C", 160.0, 150, 3.0, "2026-12-04", "2026-12-04") == 1.0
     assert m.bs_delta("P", 138.81, 150, 3.0, "2026-12-04", "2026-12-04") == -1.0
     assert m._cost_cells({"avg_price": 1.0, "volume": 1, "nbbo_bid": 1.04, "nbbo_ask": 1.04})[1] == "$0 (locked)"
+
+
+def test_zero_added_is_no_change() -> None:
+    assert m.split_new_oi(0, 10, 5)[2] == "no change"
+    assert m.split_new_oi(-5, 10, 5)[2] == "net closed"
+
+
+def test_identity_gate_skips_report_tool() -> None:
+    from src.agent import instrument_identity as ii
+    assert "uw_oi_report" in ii.UW_LOCAL_TOOLS
