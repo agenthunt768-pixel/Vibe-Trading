@@ -154,7 +154,11 @@ def bs_delta(cp: str, spot: Optional[float], strike: float, iv: Optional[float],
         days = (_date.fromisoformat(expiry) - _date.fromisoformat(day[:10])).days
     except ValueError:
         return None
-    t = max(days, 0.5) / 365.0
+    if days <= 0:
+        # Expiry day: the option settles on moneyness, so its delta is 0 or +/-1.
+        itm = spot > strike if cp == "C" else spot < strike
+        return (1.0 if cp == "C" else -1.0) if itm else 0.0
+    t = days / 365.0
     d1 = (math.log(spot / strike) + (RISK_FREE + iv * iv / 2) * t) / (iv * math.sqrt(t))
     n = 0.5 * (1 + math.erf(d1 / math.sqrt(2)))
     return n if cp == "C" else n - 1
@@ -238,6 +242,7 @@ def _summarise(row: Dict[str, Any], tag: str, oi_start, added, pending: bool = F
         "nbbo_ask": na,
         "avg_price": avg,
         "underlying_close": _num(row.get("underlying_close")),
+        "implied_volatility": _num(row.get("implied_volatility")),
     }
 
 
@@ -287,6 +292,8 @@ def _cost_cells(r: Dict[str, Any]) -> List[str]:
         bid_ask, spread = f"{nb:.2f} / {na:.2f}", "n/a (no bid)"
     elif nb > na:
         bid_ask, spread = f"{nb:.2f} / {na:.2f}", "n/a (crossed)"
+    elif nb == na:
+        bid_ask, spread = f"{nb:.2f} / {na:.2f}", "$0 (locked)"
     else:
         bid_ask = f"{nb:.2f} / {na:.2f}"
         mid = (nb + na) / 2
@@ -390,7 +397,7 @@ def render_footer(scan: Dict[str, Any]) -> str:
         "### Notes",
         "",
         "- Opened by buyers/writers are estimates: OI added split by ask vs bid volume that day.",
-        "- Delta is Black-Scholes from UW's implied volatility and that day's close (UW's history has no delta column).",
+        "- Delta is Black-Scholes from UW's implied volatility and that day's close (UW's history has no delta column); on expiry day it is 0 or 1 by moneyness.",
         "- Net delta = (ask vol - bid vol) x delta x 100, in shares; it assumes ask = bought, bid = sold.",
         "- Bid / Ask is the end-of-day quote; bid-ask cost shows n/a when the quote is crossed or has no bid.",
         "- Filled cost = average fill per contract and total traded that day (all volume, not only new contracts).",
@@ -538,7 +545,7 @@ def run_scan(
             if hist and not rows:
                 gaps.append(f"{t} {occ['label']} exp {occ['expiry']}: history has no row for D")
             for dr in rows:
-                if dr["volume"] and dr["mid"] and dr["mid"] / dr["volume"] > 0.3:
+                if not dr["pending"] and dr["volume"] and dr["mid"] and dr["mid"] / dr["volume"] > 0.3:
                     mid_notes.append(
                         f"{t} {occ['label']} exp {occ['expiry']} on {_day_label(dr['date'])}: "
                         "large mid volume, side split unreliable"

@@ -147,3 +147,10 @@ def test_crossed_and_no_bid_quotes() -> None:
     base = {"avg_price": 1.0, "volume": 10}
     assert m._cost_cells({**base, "nbbo_bid": 8.50, "nbbo_ask": 8.45})[1] == "n/a (crossed)"
     assert m._cost_cells({**base, "nbbo_bid": 0.0, "nbbo_ask": 0.02})[1] == "n/a (no bid)"
+
+
+def test_expiry_day_delta_and_locked_quote() -> None:
+    assert m.bs_delta("C", 138.81, 150, 3.0, "2026-12-04", "2026-12-04") == 0.0
+    assert m.bs_delta("C", 160.0, 150, 3.0, "2026-12-04", "2026-12-04") == 1.0
+    assert m.bs_delta("P", 138.81, 150, 3.0, "2026-12-04", "2026-12-04") == -1.0
+    assert m._cost_cells({"avg_price": 1.0, "volume": 1, "nbbo_bid": 1.04, "nbbo_ask": 1.04})[1] == "$0 (locked)"
