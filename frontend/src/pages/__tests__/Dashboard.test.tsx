@@ -72,7 +72,7 @@ it("shows the cross-sector news panel below the demo banner", () => {
   render(<Dashboard />);
   const panel = screen.getByRole("region", { name: "News across sectors" });
   expect(within(panel).getByText("Energy financing and spending plans")).toBeInTheDocument();
-  expect(within(panel).getByText(/Agent summary \(demo\)/)).toBeInTheDocument();
+  expect(within(panel).getByText(/Demo ·/)).toBeInTheDocument();
   expect(panel.textContent).not.toMatch(/bullish|bearish/i);
   expect(screen.getByRole("note").compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
@@ -93,6 +93,9 @@ it("refreshes live data on click and shows the steps", async () => {
   await waitFor(() => expect(screen.getByRole("note")).toHaveTextContent("Live data"), { timeout: 3000 });
   expect(screen.getAllByRole("region").filter((r) => r.querySelector("h2")?.textContent === "Energy")).toHaveLength(1);
   expect(screen.queryByRole("region", { name: "Technology" })).not.toBeInTheDocument();
+  const news = screen.getByRole("region", { name: "News across sectors" });
+  expect(within(news).getByText(/From the last refresh · 2026-12-07 19:00 SGT/)).toBeInTheDocument();
+  expect(within(news).getByText("No company news in the last refresh.")).toBeInTheDocument();
 });
 
 it("tags Repeat by our own hit count, not by the UW rule name", () => {

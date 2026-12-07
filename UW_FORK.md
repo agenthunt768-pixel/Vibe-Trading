@@ -143,9 +143,10 @@ Keep the diff small so upstream merges stay clean:
    price-prediction posts, never shows sentiment), `rules.ts` (tags each
    trade: OTM, Vol > OI, Sweep, Block, Repeat, Short-dated, IV jump, Event,
    OI kept; thresholds in `RULES`; a page filter shows rows matching every
-   selected tag), `NewsLinksPanel.tsx` (below the demo banner: an agent
-   summary grouping company news by theme across sectors next to the flagged
-   trades in the same tickers; demo output for now), `liveApi.ts` and
+   selected tag), `NewsLinksPanel.tsx` (below the banner: company news
+   grouped by theme across sectors next to the flagged trades in the same
+   tickers; `newsLinks.ts` builds it from the live snapshot with keyword
+   themes and the tag rules, no model call), `liveApi.ts` and
    `RefreshSteps.tsx` (Refresh button with a live step list). Backend:
    `agent/src/uw_dashboard/` (`refresh.py` pulls sector ETFs, the 50 most
    active stocks per sector, their session flow alerts, and company headlines
