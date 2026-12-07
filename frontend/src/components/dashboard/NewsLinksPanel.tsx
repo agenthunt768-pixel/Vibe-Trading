@@ -2,7 +2,7 @@
 // trades on the dashboard. Live data is built by newsLinks.ts on each refresh.
 // Facts only: what was announced and which flagged trades sit in the same
 // tickers. No bullish/bearish.
-import { Sparkles } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 
 export interface NewsLink {
   theme: string;
@@ -17,13 +17,19 @@ export interface NewsLinksReport {
   links: NewsLink[];
 }
 
-export function NewsLinksPanel({ report, demo = false }: { report: NewsLinksReport; demo?: boolean }) {
+export function NewsLinksPanel({ report, demo = false, onClose }: { report: NewsLinksReport; demo?: boolean; onClose?: () => void }) {
   return (
     <section aria-label="News across sectors" className="rounded-lg border border-border bg-card p-4 shadow-sm">
       <header className="flex flex-wrap items-center gap-2">
         <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
         <h2 className="text-base font-semibold">News across sectors</h2>
         <span className="ms-auto text-xs text-muted-foreground">{demo ? "Demo" : "From the last refresh"} · {report.generatedAt}</span>
+        {onClose && (
+          <button type="button" onClick={onClose} aria-label="Close news across sectors" title="Close"
+            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
       </header>
       <p className="mt-1 text-xs text-muted-foreground">Company news grouped by theme across sectors, next to the flagged trades (any tag) in the same tickers, biggest premium first. Facts only, no direction calls.</p>
       {report.links.length === 0 && <p className="mt-3 text-xs text-muted-foreground">No company news in the last refresh.</p>}

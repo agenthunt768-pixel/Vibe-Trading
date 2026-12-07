@@ -103,3 +103,24 @@ it("tags Repeat by our own hit count, not by the UW rule name", () => {
   expect(activityTags({ ...row, hitsToday: 2 }, DEMO_AS_OF_DATE)).not.toContain("Repeat");
   expect(activityTags({ ...row, hitsToday: 3 }, DEMO_AS_OF_DATE)).toContain("Repeat");
 });
+
+it("closes the news panel and remembers it", () => {
+  localStorage.removeItem("uw-dashboard.news-closed");
+  const { unmount } = render(<Dashboard />);
+  fireEvent.click(screen.getByRole("button", { name: "Close news across sectors" }));
+  expect(screen.queryByRole("region", { name: "News across sectors" })).not.toBeInTheDocument();
+  unmount();
+  render(<Dashboard />);
+  expect(screen.queryByRole("region", { name: "News across sectors" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Show news across sectors" }));
+  expect(screen.getByRole("region", { name: "News across sectors" })).toBeInTheDocument();
+  expect(localStorage.getItem("uw-dashboard.news-closed")).toBe("0");
+});
+
+it("adds a same-ticker note under the card table", () => {
+  render(<Dashboard />);
+  const energy = screen.getByRole("region", { name: "Energy" });
+  const note = within(energy).getByLabelText("Same-ticker note");
+  expect(note).toHaveTextContent(/^Several trades in one tickerXOM: 2 trades/);
+  expect(note.textContent).not.toMatch(/bull|bear/i);
+});
