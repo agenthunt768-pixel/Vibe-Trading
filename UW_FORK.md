@@ -133,8 +133,11 @@ Keep the diff small so upstream merges stay clean:
      list in `tests/test_mcp_new_tools.py`.
 
 10. **Sector dashboard (in progress):** a "Dashboard" entry under Everyday
-   research opens `frontend/src/pages/Dashboard.tsx` at `/dashboard` (step 1:
-   placeholder page only). Marked lines in
+   research opens `frontend/src/pages/Dashboard.tsx` at `/dashboard`: one card
+   per sector (11 UW sectors) with a fields-only description and a small
+   unusual-activity table, from made-up demo data for now
+   (`frontend/src/components/dashboard/`: `types.ts`, `summary.ts`,
+   `demoData.ts`, `SectorCard.tsx`; test `src/pages/__tests__/Dashboard.test.tsx`). Marked lines in
    `frontend/src/components/layout/navigation.ts`, `frontend/src/router.tsx`,
    `frontend/src/i18n/index.ts` and `frontend/src/i18next.d.ts`. Its English
    labels live in `frontend/src/i18n/uwFork.ts`, merged into the English
