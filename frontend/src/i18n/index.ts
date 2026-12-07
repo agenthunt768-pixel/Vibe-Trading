@@ -3,6 +3,7 @@ import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { safeRemove } from "@/lib/storage";
 import en from "./locales/en.json";
+import { withUwFork } from "./uwFork"; // Unusual Whales fork
 
 // Language registry — keep in sync with the Layout switcher and README_xx.md.
 // `dir` flags whether the language is right-to-left so the app can mirror the
@@ -137,7 +138,7 @@ i18n
   .use(initReactI18next)
   .init({
     resources: {
-      en: { translation: en },
+      en: { translation: withUwFork(en) }, // Unusual Whales fork
     },
     initAsync: false,
     // Default to English for everyone on first visit; only an explicit toggle
