@@ -4,7 +4,7 @@ One run pulls live UW REST data step by step and saves a snapshot that the
 Dashboard page reads. Nothing is scheduled: a run starts only when the user
 clicks Refresh. Each step is recorded so the page can show what is happening.
 
-UW REST calls per run (about 25):
+UW REST calls per run (about 25, plus up to 55 news calls):
   * ``/api/market/sector-etfs`` once: sector ETF day change.
   * ``/api/screener/stocks?sectors[]=<sector>`` per sector (11): the sector's
     50 most active stocks by options volume, with call/put premium and volume,
@@ -12,8 +12,8 @@ UW REST calls per run (about 25):
     each sector (not market-wide) keeps sectors like Energy visible.
   * ``/api/option-trades/flow-alerts?ticker_symbol=<those 50>`` per sector
     (11): the session's flow alerts for those tickers.
-  * ``/api/news/headlines`` up to 3 pages: headlines, kept only from company
-    news sources and mapped to sectors by ticker.
+  * ``/api/news/headlines?ticker=<t>`` for the 5 biggest-premium tickers on
+    each card (up to 55 calls): the last 14 days, company news sources only.
 
 Facts only: no bullish/bearish fields are copied into the snapshot (UW's
 ``bullish_premium``/``sentiment`` are dropped). A failed run keeps the last
@@ -58,7 +58,9 @@ SGT = ZoneInfo("Asia/Singapore")
 TICKERS_PER_SECTOR = 50
 ALERTS_PER_SECTOR = 200
 ROWS_PER_SECTOR = 25
-NEWS_PAGES = 3
+NEWS_TICKERS_PER_SECTOR = 5  # biggest-premium tickers on the card
+NEWS_PER_TICKER = 20
+NEWS_DAYS = 14
 OUT_DIR_ENV = "VIBE_TRADING_UW_DASHBOARD_DIR"
 DEFAULT_OUT_DIR = "~/.vibe-trading/uploads/dashboard"
 
@@ -139,6 +141,14 @@ def alert_to_row(alert: Dict[str, Any], hits: int, earnings: Optional[str]) -> D
     if earnings:
         row["eventDate"] = earnings[:10]
     return row
+
+
+def _iso_utc(value: str) -> str:
+    """created_at normalised to a comparable UTC ISO string ('' if unparsable)."""
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc).isoformat()
+    except ValueError:
+        return ""
 
 
 def _is_company_news(item: Dict[str, Any]) -> bool:
@@ -289,29 +299,41 @@ def run_refresh(run: RefreshRun, fetch: Fetch = default_fetch, directory: Option
                 "tickerStats": {t: s for t, s in stats.items() if t in used},
             })
 
-        i = run.step("Company news: headlines")
-        kept = 0
-        try:
-            by_sector: Dict[str, List[Dict[str, Any]]] = {}
-            for page in range(NEWS_PAGES):
-                items = _rows(fetch("/api/news/headlines", {"limit": 100, "page": page}))
+        cutoff = (now - timedelta(days=NEWS_DAYS)).isoformat()
+        for s in sectors:
+            tickers: List[str] = []
+            for r in sorted(s["activity"], key=lambda r: r["premium"], reverse=True):
+                if r["ticker"] not in tickers:
+                    tickers.append(r["ticker"])
+            tickers = tickers[:NEWS_TICKERS_PER_SECTOR]
+            if not tickers:
+                continue
+            i = run.step(f"{s['sector']}: company news for {', '.join(tickers)}")
+            seen: set = set()
+            items_kept: List[Dict[str, Any]] = []
+            errors = 0
+            for t in tickers:
+                try:
+                    items = _rows(fetch("/api/news/headlines", {"ticker": t, "limit": NEWS_PER_TICKER}))
+                except Exception:
+                    errors += 1
+                    continue
                 for item in items:
-                    if not _is_company_news(item):
+                    created = str(item.get("created_at") or "")
+                    key = (created, str(item.get("headline") or ""))
+                    if key in seen or not _is_company_news(item) or _iso_utc(created) < cutoff:
                         continue
-                    tickers = [str(t) for t in (item.get("tickers") or [])]
-                    for sec in {ticker_sector[t] for t in tickers if t in ticker_sector}:
-                        by_sector.setdefault(sec, []).append({
-                            "createdAt": str(item.get("created_at") or ""), "source": str(item.get("source") or ""),
-                            "headline": str(item.get("headline") or ""), "tickers": tickers,
-                        })
-                        kept += 1
-                if len(items) < 100:
-                    break
-            for s in sectors:
-                s["headlines"] = sorted(by_sector.get(s["sector"], []), key=lambda h: h["createdAt"], reverse=True)[:10]
-            run.done(i, f"{kept} company headlines matched to sectors")
-        except Exception as exc:
-            run.done(i, f"skipped: {exc}", status="failed")
+                    seen.add(key)
+                    items_kept.append({
+                        "createdAt": created, "source": str(item.get("source") or ""),
+                        "headline": str(item.get("headline") or ""),
+                        "tickers": [str(x) for x in (item.get("tickers") or [])] or [t],
+                    })
+            s["headlines"] = sorted(items_kept, key=lambda h: h["createdAt"], reverse=True)[:10]
+            detail = f"{len(s['headlines'])} headlines"
+            if errors:
+                detail += f", {errors} ticker(s) failed"
+            run.done(i, detail, status="failed" if errors == len(tickers) else "done")
 
         ok = [s for s in sectors if s["sector"] not in failures]
         if not ok:
