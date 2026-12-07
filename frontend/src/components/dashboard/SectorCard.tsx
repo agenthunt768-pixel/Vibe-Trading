@@ -8,6 +8,7 @@ import { companyNews } from "./news";
 import { activityTags, type ActivityTag } from "./rules";
 import { SectorDetailDialog } from "./SectorDetailDialog";
 import { describeSector } from "./summary";
+import { tickerNotes } from "./tickerNotes";
 import type { SectorSnapshot } from "./types";
 
 const CARD_ROWS = 6;
@@ -22,6 +23,7 @@ export function SectorCard({ snapshot, asOf, filter = [], demo = false }: {
   const { sector, etf, etfChangePct, activity } = snapshot;
   const rows = filter.length ? activity.filter((row) => { const tags = activityTags(row, asOf); return filter.every((t) => tags.includes(t)); }) : activity;
   const news = companyNews(snapshot.headlines);
+  const notes = tickerNotes(rows);
   return (
     <section aria-label={sector} className="flex flex-col rounded-lg border border-border bg-card p-4 shadow-sm">
       <header className="flex items-center justify-between gap-2">
@@ -46,6 +48,12 @@ export function SectorCard({ snapshot, asOf, filter = [], demo = false }: {
               )}
             </>
           : <p className="text-xs text-muted-foreground">{filter.length ? "No trades match the selected tags." : "No unusual trades flagged."}</p>}
+        {notes.length > 0 && (
+          <div aria-label="Same-ticker note" className="mt-2 rounded-md bg-muted/40 px-2.5 py-1.5">
+            <h3 className="text-[11px] font-medium text-muted-foreground">Several trades in one ticker{rows.length > CARD_ROWS ? " (all trades, not only the rows shown)" : ""}</h3>
+            <ul className="mt-0.5 space-y-0.5 text-xs leading-relaxed tabular-nums">{notes.map((n) => <li key={n}>{n}</li>)}</ul>
+          </div>
+        )}
       </div>
       <div className="mt-3 border-t border-border/60 pt-2">
         <h3 className="mb-1 text-xs font-medium text-muted-foreground">Company news</h3>

@@ -1,7 +1,7 @@
 // Unusual Whales fork: sector dashboard. Shows the last live snapshot pulled
 // with the Refresh button (no schedule yet), or demo data before the first one.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LayoutDashboard, RefreshCw } from "lucide-react";
+import { LayoutDashboard, RefreshCw, Sparkles } from "lucide-react";
 import { SectorCard } from "@/components/dashboard/SectorCard";
 import { DEMO_AS_OF, DEMO_AS_OF_DATE, DEMO_NEWS_LINKS, DEMO_SECTORS } from "@/components/dashboard/demoData";
 import { NewsLinksPanel } from "@/components/dashboard/NewsLinksPanel";
@@ -11,6 +11,11 @@ import { dashboardApi, type DashboardSnapshot, type RefreshRun } from "@/compone
 import { TAG_HELP, TAGS, type ActivityTag } from "@/components/dashboard/rules";
 
 const POLL_MS = 1000;
+const NEWS_CLOSED_KEY = "uw-dashboard.news-closed";
+
+function readNewsClosed(): boolean {
+  try { return localStorage.getItem(NEWS_CLOSED_KEY) === "1"; } catch { return false; }
+}
 
 export function Dashboard() {
   const [filter, setFilter] = useState<ActivityTag[]>([]);
@@ -18,6 +23,11 @@ export function Dashboard() {
   const [run, setRun] = useState<RefreshRun | null>(null);
   const [showSteps, setShowSteps] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [newsClosed, setNewsClosedState] = useState(readNewsClosed);
+  const setNewsClosed = (closed: boolean) => {
+    setNewsClosedState(closed);
+    try { localStorage.setItem(NEWS_CLOSED_KEY, closed ? "1" : "0"); } catch { /* storage unavailable */ }
+  };
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toggle = (tag: ActivityTag) => setFilter((f) => f.includes(tag) ? f.filter((t) => t !== tag) : [...f, tag]);
 
@@ -76,7 +86,12 @@ export function Dashboard() {
           <strong>Demo data.</strong> These numbers are made up to show the layout. They are not market data. Click Refresh to pull live data.
         </div>
       )}
-      <NewsLinksPanel report={newsLinks} demo={!live} />
+      {newsClosed
+        ? <button type="button" onClick={() => setNewsClosed(false)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />Show news across sectors
+          </button>
+        : <NewsLinksPanel report={newsLinks} demo={!live} onClose={() => setNewsClosed(true)} />}
       <div role="group" aria-label="Filter trades by tag" className="flex flex-wrap items-center gap-1.5">
         <span className="me-1 text-xs text-muted-foreground">Show trades tagged:</span>
         <button type="button" onClick={() => setFilter([])} aria-pressed={filter.length === 0}

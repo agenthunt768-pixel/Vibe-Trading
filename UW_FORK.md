@@ -146,7 +146,10 @@ Keep the diff small so upstream merges stay clean:
    selected tag), `NewsLinksPanel.tsx` (below the banner: company news
    grouped by theme across sectors next to the flagged trades in the same
    tickers; `newsLinks.ts` builds it from the live snapshot with keyword
-   themes and the tag rules, no model call), `liveApi.ts` and
+   themes and the tag rules, no model call; a close button hides it and the
+   choice is kept in localStorage), `tickerNotes.ts` (note under each card's
+   table for tickers with 2+ trades: count, premium, call/put strikes, sides,
+   expiries, repeated contracts), `liveApi.ts` and
    `RefreshSteps.tsx` (Refresh button with a live step list). Backend:
    `agent/src/uw_dashboard/` (`refresh.py` pulls sector ETFs, the 50 most
    active stocks per sector, their session flow alerts, and company headlines
