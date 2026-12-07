@@ -36,7 +36,12 @@ def fake_fetch(calls, fail_sector=None):
                  "total_size": 1200, "volume_oi_ratio": "5.1", "underlying_price": "118.5", "has_sweep": False},
             ]}
         if path == "/api/news/headlines":
+            assert params["ticker"] == "XOM"
             return {"data": [
+                {"created_at": "2026-11-01T13:00:00Z", "source": "Business Wire", "headline": "Old XOM news",
+                 "tickers": ["XOM"]},
+                {"created_at": "2026-12-05T13:00:00Z", "source": "Business Wire", "headline": "ExxonMobil tender results",
+                 "tickers": ["XOM"], "sentiment": "positive"},
                 {"created_at": "2026-12-05T13:00:00Z", "source": "Business Wire", "headline": "ExxonMobil tender results",
                  "tickers": ["XOM"], "sentiment": "positive"},
                 {"created_at": "2026-12-05T10:00:00Z", "source": "Blockchain News",
@@ -70,6 +75,9 @@ def test_refresh_builds_snapshot_with_steps(tmp_path):
     assert [h["source"] for h in energy["headlines"]] == ["Business Wire"]
     assert "sentiment" not in energy["headlines"][0]
     assert "bullish" not in (tmp_path / "snapshot.json").read_text()
+    news_calls = [p for path, p in calls if path == "/api/news/headlines"]
+    assert [p["ticker"] for p in news_calls] == ["XOM"]
+    assert run.steps[-2]["label"] == "Energy: company news for XOM"
     alerts_call = next(p for path, p in calls if path == "/api/option-trades/flow-alerts")
     assert alerts_call["ticker_symbol"] == "XOM,CVX" and alerts_call["newer_than"] == "2026-12-04"
     assert alerts_call["order"] == "premium"

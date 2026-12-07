@@ -148,8 +148,9 @@ Keep the diff small so upstream merges stay clean:
    trades in the same tickers; demo output for now), `liveApi.ts` and
    `RefreshSteps.tsx` (Refresh button with a live step list). Backend:
    `agent/src/uw_dashboard/` (`refresh.py` pulls sector ETFs, the 50 most
-   active stocks per sector, their session flow alerts and company headlines
-   on demand, about 25 UW REST calls, and saves the last good snapshot to
+   active stocks per sector, their session flow alerts, and company headlines
+   for the 5 biggest-premium tickers on each card (last 14 days) on demand,
+   up to about 80 UW REST calls, and saves the last good snapshot to
    `~/.vibe-trading/uploads/dashboard/snapshot.json`; `routes.py` serves
    `/api/uw-dashboard/snapshot` and `/api/uw-dashboard/refresh`, registered on
    marked lines in `agent/api_server.py`; nothing is scheduled; test
