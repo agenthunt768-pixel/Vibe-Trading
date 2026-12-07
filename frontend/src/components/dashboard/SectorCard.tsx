@@ -10,6 +10,8 @@ import { SectorDetailDialog } from "./SectorDetailDialog";
 import { describeSector } from "./summary";
 import type { SectorSnapshot } from "./types";
 
+const CARD_ROWS = 6;
+
 export function SectorCard({ snapshot, asOf, filter = [], demo = false }: {
   snapshot: SectorSnapshot;
   asOf: string;
@@ -35,7 +37,14 @@ export function SectorCard({ snapshot, asOf, filter = [], demo = false }: {
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{describeSector(snapshot)}</p>
       <div className="mt-3">
         {rows.length > 0
-          ? <ActivityTable rows={rows} asOf={asOf} highlight={filter} />
+          ? <>
+              <ActivityTable rows={rows.slice(0, CARD_ROWS)} asOf={asOf} highlight={filter} />
+              {rows.length > CARD_ROWS && (
+                <button type="button" onClick={() => setOpen(true)} className="mt-1 text-xs text-primary underline underline-offset-2">
+                  {rows.length - CARD_ROWS} more trades in details
+                </button>
+              )}
+            </>
           : <p className="text-xs text-muted-foreground">{filter.length ? "No trades match the selected tags." : "No unusual trades flagged."}</p>}
       </div>
       <div className="mt-3 border-t border-border/60 pt-2">

@@ -1,9 +1,19 @@
 // Unusual Whales fork: sector dashboard tests.
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { vi } from "vitest";
 import { Dashboard } from "../Dashboard";
 import { describeSector } from "@/components/dashboard/summary";
 import { DEMO_AS_OF_DATE, DEMO_SECTORS } from "@/components/dashboard/demoData";
 import { activityTags } from "@/components/dashboard/rules";
+import { dashboardApi } from "@/components/dashboard/liveApi";
+
+vi.mock("@/components/dashboard/liveApi", () => ({
+  dashboardApi: {
+    snapshot: vi.fn(async () => null),
+    startRefresh: vi.fn(),
+    refreshStatus: vi.fn(async () => ({ id: null, status: "idle", steps: [] })),
+  },
+}));
 
 it("shows one card per sector and labels the data as demo", () => {
   render(<Dashboard />);
@@ -65,4 +75,22 @@ it("shows the cross-sector news panel below the demo banner", () => {
   expect(within(panel).getByText(/Agent summary \(demo\)/)).toBeInTheDocument();
   expect(panel.textContent).not.toMatch(/bullish|bearish/i);
   expect(screen.getByRole("note").compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+
+it("refreshes live data on click and shows the steps", async () => {
+  const energy = { ...DEMO_SECTORS.find((s) => s.sector === "Energy")!, headlines: [] };
+  const done = { id: "r1", status: "done", started_at: 1, finished_at: 3, error: null, steps: [
+    { label: "Energy: unusual trades (flow alerts)", status: "done", detail: "12 alerts, showing 4", started_at: 1, ended_at: 2 },
+  ] };
+  vi.mocked(dashboardApi.startRefresh).mockResolvedValue({ ...done, status: "running", finished_at: null } as never);
+  vi.mocked(dashboardApi.refreshStatus).mockResolvedValue(done as never);
+  render(<Dashboard />);
+  vi.mocked(dashboardApi.snapshot).mockResolvedValue({ asOf: "2026-12-07 19:00 SGT", asOfDate: "2026-12-04", generatedAt: "", sectors: [energy], failedSectors: [] });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Refresh" })); });
+  await waitFor(() => expect(screen.getByRole("region", { name: "Refresh steps" })).toBeInTheDocument(), { timeout: 3000 });
+  expect(screen.getByText(/12 alerts, showing 4/)).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("note")).toHaveTextContent("Live data"), { timeout: 3000 });
+  expect(screen.getAllByRole("region").filter((r) => r.querySelector("h2")?.textContent === "Energy")).toHaveLength(1);
+  expect(screen.queryByRole("region", { name: "Technology" })).not.toBeInTheDocument();
 });

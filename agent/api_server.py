@@ -323,6 +323,9 @@ register_options_routes(app)
 from src.api.shannon_routes import register_shannon_routes  # noqa: E402
 register_shannon_routes(app, require_auth)
 
+from src.uw_dashboard.routes import register_uw_dashboard_routes  # noqa: E402  # Unusual Whales fork
+register_uw_dashboard_routes(app, require_auth)  # Unusual Whales fork
+
 # --- Auth helpers (SSE tickets) ---
 from src.api.auth_routes import register_auth_routes  # noqa: E402
 register_auth_routes(app)

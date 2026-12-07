@@ -145,7 +145,15 @@ Keep the diff small so upstream merges stay clean:
    OI kept; thresholds in `RULES`; a page filter shows rows matching every
    selected tag), `NewsLinksPanel.tsx` (below the demo banner: an agent
    summary grouping company news by theme across sectors next to the flagged
-   trades in the same tickers; demo output for now); test
+   trades in the same tickers; demo output for now), `liveApi.ts` and
+   `RefreshSteps.tsx` (Refresh button with a live step list). Backend:
+   `agent/src/uw_dashboard/` (`refresh.py` pulls sector ETFs, the 50 most
+   active stocks per sector, their session flow alerts and company headlines
+   on demand, about 25 UW REST calls, and saves the last good snapshot to
+   `~/.vibe-trading/uploads/dashboard/snapshot.json`; `routes.py` serves
+   `/api/uw-dashboard/snapshot` and `/api/uw-dashboard/refresh`, registered on
+   marked lines in `agent/api_server.py`; nothing is scheduled; test
+   `agent/tests/test_uw_dashboard_refresh.py`); test
    `src/pages/__tests__/Dashboard.test.tsx`). Marked lines in
    `frontend/src/components/layout/navigation.ts`, `frontend/src/router.tsx`,
    `frontend/src/i18n/index.ts` and `frontend/src/i18next.d.ts`. Its English

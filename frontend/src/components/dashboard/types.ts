@@ -14,6 +14,7 @@ export interface UnusualActivity {
   size: number; // contracts
   volumeOiRatio: number; // day volume / open interest for the contract
   spot: number; // underlying price at the trade
+  rule?: string; // UW flow alert rule, e.g. RepeatedHits (live data)
   sweep?: boolean; // UW flow alert: filled across several exchanges
   hitsToday?: number; // times this contract was flagged today
   volOverOiDays?: number; // consecutive sessions with volume > OI (UW oi-change)
