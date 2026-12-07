@@ -33,6 +33,7 @@ export function ActivityTable({ rows, asOf, detailed = false, highlight = [] }: 
             <th className="py-1 pr-2 text-right font-medium">Premium</th>
             <th className="py-1 pr-2 text-right font-medium">Size</th>
             <th className="py-1 text-right font-medium">Vol/OI</th>
+            {detailed && <th className="py-1 ps-2 text-right font-medium" title="Alerts for this contract in the session">Hits</th>}
           </tr>
         </thead>
         <tbody>
@@ -57,6 +58,7 @@ export function ActivityTable({ rows, asOf, detailed = false, highlight = [] }: 
                 <td className="py-1 pr-2 text-right">{formatUsd(row.premium)}</td>
                 <td className="py-1 pr-2 text-right">{row.size.toLocaleString("en-US")}</td>
                 <td className="py-1 text-right">{row.volumeOiRatio.toFixed(1)}</td>
+                {detailed && <td className="py-1 ps-2 text-right">{row.hitsToday ?? "-"}</td>}
               </tr>
             );
           })}

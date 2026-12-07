@@ -55,7 +55,7 @@ export const DEMO_SECTORS: SectorSnapshot[] = [
   } },
   { sector: "Energy", etf: "XLE", etfChangePct: 1.6, callPremium: 64e6, putPremium: 22e6, activity: [
     { time: "09:55", ticker: "XOM", optionType: "call", strike: 125, expiry: "2027-01-16", side: "ask", premium: 1.7e6, size: 5200, volumeOiRatio: 4.8, spot: 118, sweep: true, volOverOiDays: 3, nextDayOiChange: 4100 },
-    { time: "10:20", ticker: "CVX", optionType: "call", strike: 165, expiry: "2026-12-19", side: "ask", premium: 1.2e6, size: 3300, volumeOiRatio: 3.9, spot: 154, hitsToday: 2 },
+    { time: "10:20", ticker: "CVX", optionType: "call", strike: 165, expiry: "2026-12-19", side: "ask", premium: 1.2e6, size: 3300, volumeOiRatio: 3.9, spot: 154, hitsToday: 3 },
     { time: "11:05", ticker: "OXY", optionType: "call", strike: 50, expiry: "2027-02-20", side: "ask", premium: 0.7e6, size: 6800, volumeOiRatio: 7.1, spot: 46, sweep: true, volOverOiDays: 4, ivChangePts: 5.4 },
     { time: "14:12", ticker: "XOM", optionType: "put", strike: 110, expiry: "2026-12-19", side: "bid", premium: 0.3e6, size: 1500, volumeOiRatio: 1.2, spot: 118 },
   ], headlines: [

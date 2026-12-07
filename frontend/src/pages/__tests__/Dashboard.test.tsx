@@ -95,7 +95,8 @@ it("refreshes live data on click and shows the steps", async () => {
   expect(screen.queryByRole("region", { name: "Technology" })).not.toBeInTheDocument();
 });
 
-it("treats a UW RepeatedHits alert as Repeat", () => {
-  const row = { ...DEMO_SECTORS[0].activity[1], hitsToday: 1, volOverOiDays: undefined, rule: "RepeatedHitsAscendingFill" };
-  expect(activityTags(row, DEMO_AS_OF_DATE)).toContain("Repeat");
+it("tags Repeat by our own hit count, not by the UW rule name", () => {
+  const row = { ...DEMO_SECTORS[0].activity[1], volOverOiDays: undefined, rule: "RepeatedHits" };
+  expect(activityTags({ ...row, hitsToday: 2 }, DEMO_AS_OF_DATE)).not.toContain("Repeat");
+  expect(activityTags({ ...row, hitsToday: 3 }, DEMO_AS_OF_DATE)).toContain("Repeat");
 });
