@@ -132,6 +132,16 @@ Keep the diff small so upstream merges stay clean:
      count checks, and `options_backtest` is on the known mutating MCP tools
      list in `tests/test_mcp_new_tools.py`.
 
+10. **Sector dashboard (in progress):** a "Dashboard" entry under Everyday
+   research opens `frontend/src/pages/Dashboard.tsx` at `/dashboard` (step 1:
+   placeholder page only). Marked lines in
+   `frontend/src/components/layout/navigation.ts`, `frontend/src/router.tsx`,
+   `frontend/src/i18n/index.ts` and `frontend/src/i18next.d.ts`. Its English
+   labels live in `frontend/src/i18n/uwFork.ts`, merged into the English
+   resources at startup, so the 11 locale JSON files stay untouched (other
+   languages fall back to English). Upstream's `Navigation.test.tsx` expects
+   the extra link.
+
 When merging upstream, conflicts can only be on the marked lines.
 
 Secrets live only in `agent/.env` (`UW_API_KEY`). Never commit `.env` files.

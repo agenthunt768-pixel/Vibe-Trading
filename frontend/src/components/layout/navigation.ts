@@ -1,8 +1,10 @@
+import { LayoutDashboard } from "lucide-react"; // Unusual Whales fork
 import { FlaskConical, Building2, Activity, BarChart3, BookOpen, Bot, CalendarClock, CandlestickChart, FileText, Layers, Settings, WalletCards } from "lucide-react";
 
 export const NAVIGATION_GROUPS = [
   { id: "research", items: [
     { id: "agent", to: "/", icon: Bot },
+    { id: "dashboard", to: "/dashboard", icon: LayoutDashboard }, // Unusual Whales fork
     { id: "reports", to: "/reports", icon: FileText },
     { id: "researchArtifacts", to: "/research-artifacts", icon: BookOpen },
     { id: "paperTrading", to: "/paper-trading", icon: FlaskConical },

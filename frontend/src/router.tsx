@@ -44,6 +44,8 @@ const PixelOffice = lazy(() =>
   import("@/pages/PixelOffice").then((m) => ({ default: m.PixelOffice })),
 );
 
+const Dashboard = lazy(() => import("@/pages/Dashboard").then((m) => ({ default: m.Dashboard }))); // Unusual Whales fork
+
 function PageLoader() {
   return (
     <div className="flex h-[60vh] items-center justify-center text-muted-foreground">
@@ -67,6 +69,7 @@ export const router = createBrowserRouter([
       { path: "/", element: wrap(Agent) },
       { path: "/about", element: wrap(Home) },
       { path: "/agent", element: wrap(Agent) },
+      { path: "/dashboard", element: wrap(Dashboard) }, // Unusual Whales fork
       { path: "/pixel-office", element: wrap(PixelOffice) },
       { path: "/runtime", element: wrap(Runtime) },
       { path: "/scheduled", element: wrap(Scheduled) },
