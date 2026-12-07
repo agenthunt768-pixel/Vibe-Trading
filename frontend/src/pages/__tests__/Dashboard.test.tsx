@@ -94,3 +94,8 @@ it("refreshes live data on click and shows the steps", async () => {
   expect(screen.getAllByRole("region").filter((r) => r.querySelector("h2")?.textContent === "Energy")).toHaveLength(1);
   expect(screen.queryByRole("region", { name: "Technology" })).not.toBeInTheDocument();
 });
+
+it("treats a UW RepeatedHits alert as Repeat", () => {
+  const row = { ...DEMO_SECTORS[0].activity[1], hitsToday: 1, volOverOiDays: undefined, rule: "RepeatedHitsAscendingFill" };
+  expect(activityTags(row, DEMO_AS_OF_DATE)).toContain("Repeat");
+});

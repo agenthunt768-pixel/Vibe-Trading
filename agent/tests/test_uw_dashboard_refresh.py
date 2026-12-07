@@ -72,6 +72,7 @@ def test_refresh_builds_snapshot_with_steps(tmp_path):
     assert "bullish" not in (tmp_path / "snapshot.json").read_text()
     alerts_call = next(p for path, p in calls if path == "/api/option-trades/flow-alerts")
     assert alerts_call["ticker_symbol"] == "XOM,CVX" and alerts_call["newer_than"] == "2026-12-04"
+    assert alerts_call["order"] == "premium"
     assert refresh.load_snapshot(tmp_path)["asOfDate"] == "2026-12-04"
 
 
