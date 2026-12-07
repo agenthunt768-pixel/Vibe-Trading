@@ -268,7 +268,7 @@ def run_refresh(run: RefreshRun, fetch: Fetch = default_fetch, directory: Option
                 alerts = _rows(fetch("/api/option-trades/flow-alerts", {
                     "ticker_symbol": ",".join(tickers), "newer_than": day,
                     "older_than": (datetime.fromisoformat(day) + timedelta(days=1)).date().isoformat(),
-                    "limit": ALERTS_PER_SECTOR,
+                    "limit": ALERTS_PER_SECTOR, "order": "premium",
                 })) if tickers else []
                 hits: Dict[str, int] = {}
                 for a in alerts:
