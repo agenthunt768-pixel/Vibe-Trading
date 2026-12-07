@@ -16,7 +16,7 @@ export function Dashboard() {
         <strong>Demo data.</strong> These numbers are made up to show the layout. They are not market data.
       </div>
       <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-        {DEMO_SECTORS.map((snapshot) => <SectorCard key={snapshot.sector} snapshot={snapshot} />)}
+        {DEMO_SECTORS.map((snapshot) => <SectorCard key={snapshot.sector} snapshot={snapshot} demo />)}
       </div>
     </div>
   );

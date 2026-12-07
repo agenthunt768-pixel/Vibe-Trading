@@ -137,7 +137,11 @@ Keep the diff small so upstream merges stay clean:
    per sector (11 UW sectors) with a fields-only description and a small
    unusual-activity table, from made-up demo data for now
    (`frontend/src/components/dashboard/`: `types.ts`, `summary.ts`,
-   `demoData.ts`, `SectorCard.tsx`; test `src/pages/__tests__/Dashboard.test.tsx`). Marked lines in
+   `demoData.ts`, `SectorCard.tsx`, `SectorDetailDialog.tsx` (expand icon opens
+   a popup with stats, per-ticker breakdown, all trades and news), `news.ts`
+   (company-news source allowlist for UW `/api/news/headlines`; drops
+   price-prediction posts, never shows sentiment); test
+   `src/pages/__tests__/Dashboard.test.tsx`). Marked lines in
    `frontend/src/components/layout/navigation.ts`, `frontend/src/router.tsx`,
    `frontend/src/i18n/index.ts` and `frontend/src/i18next.d.ts`. Its English
    labels live in `frontend/src/i18n/uwFork.ts`, merged into the English

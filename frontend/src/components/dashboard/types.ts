@@ -15,6 +15,13 @@ export interface UnusualActivity {
   volumeOiRatio: number; // day volume / open interest for the contract
 }
 
+export interface Headline {
+  createdAt: string; // ISO time from UW news (created_at)
+  source: string;
+  headline: string;
+  tickers: string[];
+}
+
 export interface SectorSnapshot {
   sector: string;
   etf: string;
@@ -22,4 +29,5 @@ export interface SectorSnapshot {
   callPremium: number; // USD, sector total for the day
   putPremium: number; // USD, sector total for the day
   activity: UnusualActivity[];
+  headlines: Headline[];
 }
