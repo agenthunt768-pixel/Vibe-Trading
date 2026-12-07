@@ -1,10 +1,11 @@
 // Unusual Whales fork: sector dashboard. Shows the last live snapshot pulled
 // with the Refresh button (no schedule yet), or demo data before the first one.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LayoutDashboard, RefreshCw } from "lucide-react";
 import { SectorCard } from "@/components/dashboard/SectorCard";
 import { DEMO_AS_OF, DEMO_AS_OF_DATE, DEMO_NEWS_LINKS, DEMO_SECTORS } from "@/components/dashboard/demoData";
 import { NewsLinksPanel } from "@/components/dashboard/NewsLinksPanel";
+import { buildNewsLinks } from "@/components/dashboard/newsLinks";
 import { RefreshSteps } from "@/components/dashboard/RefreshSteps";
 import { dashboardApi, type DashboardSnapshot, type RefreshRun } from "@/components/dashboard/liveApi";
 import { TAG_HELP, TAGS, type ActivityTag } from "@/components/dashboard/rules";
@@ -49,6 +50,7 @@ export function Dashboard() {
   const sectors = live ? snapshot.sectors : DEMO_SECTORS;
   const asOfDate = live ? snapshot.asOfDate : DEMO_AS_OF_DATE;
   const running = run?.status === "running";
+  const newsLinks = useMemo(() => snapshot ? buildNewsLinks(snapshot.sectors, snapshot.asOfDate, snapshot.asOf) : DEMO_NEWS_LINKS, [snapshot]);
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-6">
@@ -74,9 +76,7 @@ export function Dashboard() {
           <strong>Demo data.</strong> These numbers are made up to show the layout. They are not market data. Click Refresh to pull live data.
         </div>
       )}
-      {live
-        ? <section aria-label="News across sectors" className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">News across sectors: the agent summary isn't connected to live data yet. It comes in the next step.</section>
-        : <NewsLinksPanel report={DEMO_NEWS_LINKS} demo />}
+      <NewsLinksPanel report={newsLinks} demo={!live} />
       <div role="group" aria-label="Filter trades by tag" className="flex flex-wrap items-center gap-1.5">
         <span className="me-1 text-xs text-muted-foreground">Show trades tagged:</span>
         <button type="button" onClick={() => setFilter([])} aria-pressed={filter.length === 0}
