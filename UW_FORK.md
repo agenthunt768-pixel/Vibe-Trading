@@ -143,7 +143,9 @@ Keep the diff small so upstream merges stay clean:
    price-prediction posts, never shows sentiment), `rules.ts` (tags each
    trade: OTM, Vol > OI, Sweep, Block, Repeat, Short-dated, IV jump, Event,
    OI kept; thresholds in `RULES`; a page filter shows rows matching every
-   selected tag); test
+   selected tag), `NewsLinksPanel.tsx` (below the demo banner: an agent
+   summary grouping company news by theme across sectors next to the flagged
+   trades in the same tickers; demo output for now); test
    `src/pages/__tests__/Dashboard.test.tsx`). Marked lines in
    `frontend/src/components/layout/navigation.ts`, `frontend/src/router.tsx`,
    `frontend/src/i18n/index.ts` and `frontend/src/i18next.d.ts`. Its English

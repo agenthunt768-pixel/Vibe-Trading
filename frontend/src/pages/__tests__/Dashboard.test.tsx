@@ -57,3 +57,12 @@ it("shows ticker stats in the popup", () => {
   expect(within(dialog).getByText("6.2x")).toBeInTheDocument(); // OXY 217000 / 35000
   expect(within(dialog).getAllByText("0.31 (0.74)").length).toBeGreaterThan(0);
 });
+
+it("shows the cross-sector news panel below the demo banner", () => {
+  render(<Dashboard />);
+  const panel = screen.getByRole("region", { name: "News across sectors" });
+  expect(within(panel).getByText("Energy financing and spending plans")).toBeInTheDocument();
+  expect(within(panel).getByText(/Agent summary \(demo\)/)).toBeInTheDocument();
+  expect(panel.textContent).not.toMatch(/bullish|bearish/i);
+  expect(screen.getByRole("note").compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});

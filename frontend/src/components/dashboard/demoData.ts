@@ -1,5 +1,6 @@
 // Unusual Whales fork: made-up numbers for building the dashboard layout.
 // Not market data. Replaced by live UW data in a later step.
+import type { NewsLinksReport } from "./NewsLinksPanel";
 import type { SectorSnapshot } from "./types";
 
 export const DEMO_AS_OF = "2026-12-07 11:30 SGT";
@@ -121,3 +122,30 @@ export const DEMO_SECTORS: SectorSnapshot[] = [
     VST: { optionsVolume: 325000, avgOptionsVolume30d: 250000, putCallRatio: 0.7, avgPutCallRatio30d: 0.73, darkPoolPremium: 0 },
   } },
 ];
+
+export const DEMO_NEWS_LINKS: NewsLinksReport = {
+  generatedAt: "2026-12-07 11:30 SGT",
+  links: [
+    {
+      theme: "Energy financing and spending plans",
+      sectors: ["Energy"],
+      summary: "Two energy companies published financing and budget news on Dec 4 and 5. XOM, CVX and OXY all have call trades at the ask today; two are sweeps and XOM's OI rose the next session.",
+      headlines: ["XOM: results of cash tender offers for senior notes (Dec 5)", "CVX: capital budget for next year (Dec 4)"],
+      trades: ["XOM 125C 01-16 (Sweep, Repeat, OI kept)", "CVX 165C 12-19 (Block, Repeat)", "OXY 50C 02-20 (Sweep, Repeat, IV jump)"],
+    },
+    {
+      theme: "Scheduled results and events before expiry",
+      sectors: ["Technology", "Consumer Cyclical", "Real Estate"],
+      summary: "Three flagged trades expire after the company's next earnings or event date. NKE reports Dec 18, inside its 12-19 put expiry, and that put's IV rose 9.1 points today.",
+      headlines: ["AMD: date of quarterly results call (Dec 4)", "NKE: quarterly earnings release scheduled (Dec 3)"],
+      trades: ["AMD 140C 01-16 (Event, Repeat)", "NKE 70P 12-19 (Event, IV jump)", "PLD 105P 01-16 (Event)"],
+    },
+    {
+      theme: "Dividend and capital return announcements",
+      sectors: ["Communication Services", "Financial Services", "Basic Materials"],
+      summary: "META, JPM and FCX announced dividends this week. META and FCX also have call trades flagged today; JPM's flagged trade is a put.",
+      headlines: ["META: quarterly dividend (Dec 5)", "JPM: preferred stock dividends (Dec 5)", "FCX: quarterly dividend (Dec 4)"],
+      trades: ["META 650C 12-19 (Sweep, Short-dated)", "FCX 48C 01-16 (Repeat)", "JPM 240P 12-19 (Block, Short-dated)"],
+    },
+  ],
+};

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { LayoutDashboard } from "lucide-react";
 import { SectorCard } from "@/components/dashboard/SectorCard";
-import { DEMO_AS_OF, DEMO_AS_OF_DATE, DEMO_SECTORS } from "@/components/dashboard/demoData";
+import { DEMO_AS_OF, DEMO_AS_OF_DATE, DEMO_NEWS_LINKS, DEMO_SECTORS } from "@/components/dashboard/demoData";
+import { NewsLinksPanel } from "@/components/dashboard/NewsLinksPanel";
 import { TAG_HELP, TAGS, type ActivityTag } from "@/components/dashboard/rules";
 
 export function Dashboard() {
@@ -19,6 +20,7 @@ export function Dashboard() {
       <div role="note" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
         <strong>Demo data.</strong> These numbers are made up to show the layout. They are not market data.
       </div>
+      <NewsLinksPanel report={DEMO_NEWS_LINKS} demo />
       <div role="group" aria-label="Filter trades by tag" className="flex flex-wrap items-center gap-1.5">
         <span className="me-1 text-xs text-muted-foreground">Show trades tagged:</span>
         <button type="button" onClick={() => setFilter([])} aria-pressed={filter.length === 0}
