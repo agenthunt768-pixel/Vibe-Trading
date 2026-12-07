@@ -166,6 +166,18 @@ Keep the diff small so upstream merges stay clean:
    resources at startup, so the 11 locale JSON files stay untouched (other
    languages fall back to English). Upstream's `Navigation.test.tsx` expects
    the extra link.
+11. **Skew scanner (in progress):** "Skew scanner" below Dashboard opens
+   `frontend/src/pages/SkewScanner.tsx` (`/skew-scanner`). Rows per ticker:
+   25-delta and 10-delta risk-reversal skew (UW
+   `/api/stock/{t}/historical-risk-reversal-skew`, `delta` must be 10 or 25,
+   history only spans one expiry's listed life, so use monthly expiries),
+   its 1-year percentile and 1d/1w z-scores, plus IV rank, VRP and 180/30
+   steepness from the stock screener. `frontend/src/components/skew/rules.ts`
+   flags rare setups (1-year extremes, shocks, calls over puts, price/skew
+   split, wing bid, cheap vol at extreme, earnings before expiry, inverted
+   term) with a factual note per row. Demo data only so far
+   (`components/skew/demoData.ts`); test `src/pages/__tests__/SkewScanner.test.tsx`.
+   Same marked-line pattern as the dashboard for navigation, router and strings.
 
 When merging upstream, conflicts can only be on the marked lines.
 

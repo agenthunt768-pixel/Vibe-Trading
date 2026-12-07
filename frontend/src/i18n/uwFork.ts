@@ -4,13 +4,16 @@
 export const UW_FORK_EN = {
   layout: {
     dashboard: "Dashboard",
+    skewScanner: "Skew scanner",
   },
   navigation: {
     descriptions: {
       dashboard: "See sector-by-sector market activity in one place.",
+      skewScanner: "Find rare option skew setups: 1-year extremes, skew shocks, calls over puts.",
     },
     instructions: {
       dashboard: "This dashboard is being built step by step. Sector panels and a scheduled refresh will appear here.",
+      skewScanner: "Click a setup tile to filter, or a column header to sort. Each row lists the rare setups it meets with the numbers behind them. Facts only, no direction calls.",
     },
   },
 } as const;

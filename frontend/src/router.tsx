@@ -45,6 +45,7 @@ const PixelOffice = lazy(() =>
 );
 
 const Dashboard = lazy(() => import("@/pages/Dashboard").then((m) => ({ default: m.Dashboard }))); // Unusual Whales fork
+const SkewScanner = lazy(() => import("@/pages/SkewScanner").then((m) => ({ default: m.SkewScanner }))); // Unusual Whales fork
 
 function PageLoader() {
   return (
@@ -70,6 +71,7 @@ export const router = createBrowserRouter([
       { path: "/about", element: wrap(Home) },
       { path: "/agent", element: wrap(Agent) },
       { path: "/dashboard", element: wrap(Dashboard) }, // Unusual Whales fork
+      { path: "/skew-scanner", element: wrap(SkewScanner) }, // Unusual Whales fork
       { path: "/pixel-office", element: wrap(PixelOffice) },
       { path: "/runtime", element: wrap(Runtime) },
       { path: "/scheduled", element: wrap(Scheduled) },
