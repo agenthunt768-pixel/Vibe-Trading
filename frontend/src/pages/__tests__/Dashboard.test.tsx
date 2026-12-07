@@ -2,7 +2,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { Dashboard } from "../Dashboard";
 import { describeSector } from "@/components/dashboard/summary";
-import { DEMO_SECTORS } from "@/components/dashboard/demoData";
+import { DEMO_AS_OF_DATE, DEMO_SECTORS } from "@/components/dashboard/demoData";
+import { activityTags } from "@/components/dashboard/rules";
 
 it("shows one card per sector and labels the data as demo", () => {
   render(<Dashboard />);
@@ -32,4 +33,27 @@ it("shows company news only and opens a sector popup", () => {
   expect(within(dialog).queryByText(/sentiment|positive|negative/i)).not.toBeInTheDocument();
   fireEvent.keyDown(document, { key: "Escape" });
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("tags trades by rule and filters cards by tag", () => {
+  const xom = DEMO_SECTORS.find((s) => s.sector === "Energy")!.activity[0];
+  expect(activityTags(xom, DEMO_AS_OF_DATE)).toEqual(["OTM", "Vol > OI", "Sweep", "Repeat", "OI kept"]);
+  render(<Dashboard />);
+  const filters = screen.getByRole("group", { name: "Filter trades by tag" });
+  fireEvent.click(within(filters).getByRole("button", { name: "Sweep" }));
+  fireEvent.click(within(filters).getByRole("button", { name: "IV jump" }));
+  const energy = screen.getByRole("region", { name: "Energy" });
+  expect(within(energy).getAllByRole("row")).toHaveLength(1 + 1); // OXY only
+  expect(within(energy).getByText("OXY")).toBeInTheDocument();
+  expect(within(screen.getByRole("region", { name: "Utilities" })).getByText("No trades match the selected tags.")).toBeInTheDocument();
+  fireEvent.click(within(filters).getByRole("button", { name: "All" }));
+  expect(within(energy).getAllByRole("row")).toHaveLength(1 + 4);
+});
+
+it("shows ticker stats in the popup", () => {
+  render(<Dashboard />);
+  fireEvent.click(screen.getByRole("button", { name: "Open Energy details" }));
+  const dialog = screen.getByRole("dialog", { name: "Energy" });
+  expect(within(dialog).getByText("6.2x")).toBeInTheDocument(); // OXY 217000 / 35000
+  expect(within(dialog).getAllByText("0.31 (0.74)").length).toBeGreaterThan(0);
 });

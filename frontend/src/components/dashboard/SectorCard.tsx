@@ -5,13 +5,20 @@ import { ActivityTable } from "./ActivityTable";
 import { EtfChange } from "./EtfChange";
 import { HeadlineList } from "./HeadlineList";
 import { companyNews } from "./news";
+import { activityTags, type ActivityTag } from "./rules";
 import { SectorDetailDialog } from "./SectorDetailDialog";
 import { describeSector } from "./summary";
 import type { SectorSnapshot } from "./types";
 
-export function SectorCard({ snapshot, demo = false }: { snapshot: SectorSnapshot; demo?: boolean }) {
+export function SectorCard({ snapshot, asOf, filter = [], demo = false }: {
+  snapshot: SectorSnapshot;
+  asOf: string;
+  filter?: ActivityTag[];
+  demo?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const { sector, etf, etfChangePct, activity } = snapshot;
+  const rows = filter.length ? activity.filter((row) => { const tags = activityTags(row, asOf); return filter.every((t) => tags.includes(t)); }) : activity;
   const news = companyNews(snapshot.headlines);
   return (
     <section aria-label={sector} className="flex flex-col rounded-lg border border-border bg-card p-4 shadow-sm">
@@ -26,12 +33,16 @@ export function SectorCard({ snapshot, demo = false }: { snapshot: SectorSnapsho
         </div>
       </header>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{describeSector(snapshot)}</p>
-      {activity.length > 0 && <div className="mt-3"><ActivityTable rows={activity} /></div>}
+      <div className="mt-3">
+        {rows.length > 0
+          ? <ActivityTable rows={rows} asOf={asOf} highlight={filter} />
+          : <p className="text-xs text-muted-foreground">{filter.length ? "No trades match the selected tags." : "No unusual trades flagged."}</p>}
+      </div>
       <div className="mt-3 border-t border-border/60 pt-2">
         <h3 className="mb-1 text-xs font-medium text-muted-foreground">Company news</h3>
         <HeadlineList items={news.slice(0, 2)} />
       </div>
-      {open && <SectorDetailDialog snapshot={snapshot} demo={demo} onClose={() => setOpen(false)} />}
+      {open && <SectorDetailDialog snapshot={snapshot} asOf={asOf} demo={demo} onClose={() => setOpen(false)} />}
     </section>
   );
 }

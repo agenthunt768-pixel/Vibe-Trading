@@ -13,6 +13,21 @@ export interface UnusualActivity {
   premium: number; // USD
   size: number; // contracts
   volumeOiRatio: number; // day volume / open interest for the contract
+  spot: number; // underlying price at the trade
+  sweep?: boolean; // UW flow alert: filled across several exchanges
+  hitsToday?: number; // times this contract was flagged today
+  volOverOiDays?: number; // consecutive sessions with volume > OI (UW oi-change)
+  ivChangePts?: number; // intraday implied volatility change, vol points
+  eventDate?: string; // next earnings / scheduled event, YYYY-MM-DD
+  nextDayOiChange?: number; // OI change reported the next session (known a day later)
+}
+
+export interface TickerStats {
+  optionsVolume: number;
+  avgOptionsVolume30d: number;
+  putCallRatio: number;
+  avgPutCallRatio30d: number;
+  darkPoolPremium: number; // USD of large off-exchange prints today
 }
 
 export interface Headline {
@@ -30,4 +45,5 @@ export interface SectorSnapshot {
   putPremium: number; // USD, sector total for the day
   activity: UnusualActivity[];
   headlines: Headline[];
+  tickerStats: Record<string, TickerStats>;
 }

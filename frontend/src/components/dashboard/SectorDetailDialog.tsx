@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { ActivityTable } from "./ActivityTable";
 import { HeadlineList } from "./HeadlineList";
 import { companyNews } from "./news";
+import { activityTags, TAG_HELP, TAGS } from "./rules";
 import { EtfChange } from "./EtfChange";
 import { describeSector, formatUsd } from "./summary";
 import type { SectorSnapshot } from "./types";
@@ -33,7 +34,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function SectorDetailDialog({ snapshot, demo, onClose }: { snapshot: SectorSnapshot; demo: boolean; onClose: () => void }) {
+export function SectorDetailDialog({ snapshot, asOf, demo, onClose }: { snapshot: SectorSnapshot; asOf: string; demo: boolean; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -54,7 +55,7 @@ export function SectorDetailDialog({ snapshot, demo, onClose }: { snapshot: Sect
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-border bg-card p-5 shadow-xl">
+        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-lg border border-border bg-card p-5 shadow-xl">
         <header className="flex items-center justify-between gap-2">
           <h2 id={titleId} className="text-lg font-semibold">{sector}</h2>
           <div className="flex items-center gap-2">
@@ -88,7 +89,10 @@ export function SectorDetailDialog({ snapshot, demo, onClose }: { snapshot: Sect
               <th className="py-1 pr-2 text-right font-medium">Calls</th>
               <th className="py-1 pr-2 text-right font-medium">Puts</th>
               <th className="py-1 pr-2 text-right font-medium">At ask</th>
-              <th className="py-1 text-right font-medium">Premium</th>
+              <th className="py-1 pr-2 text-right font-medium">Premium</th>
+              <th className="py-1 pr-2 text-right font-medium" title="Today's options volume vs 30-day average">Opt vol vs 30d</th>
+              <th className="py-1 pr-2 text-right font-medium" title="Put/call volume ratio today (30-day average)">P/C (30d)</th>
+              <th className="py-1 text-right font-medium" title="Large off-exchange stock prints today">Dark pool</th>
             </tr>
           </thead>
           <tbody>
@@ -99,14 +103,32 @@ export function SectorDetailDialog({ snapshot, demo, onClose }: { snapshot: Sect
                 <td className="py-1 pr-2 text-right">{r.calls}</td>
                 <td className="py-1 pr-2 text-right">{r.puts}</td>
                 <td className="py-1 pr-2 text-right">{r.atAsk}</td>
-                <td className="py-1 text-right">{formatUsd(r.premium)}</td>
+                <td className="py-1 pr-2 text-right">{formatUsd(r.premium)}</td>
+                {(() => {
+                  const st = snapshot.tickerStats[r.ticker];
+                  if (!st) return <><td className="py-1 pr-2 text-right">-</td><td className="py-1 pr-2 text-right">-</td><td className="py-1 text-right">-</td></>;
+                  return <>
+                    <td className="py-1 pr-2 text-right">{(st.optionsVolume / st.avgOptionsVolume30d).toFixed(1)}x</td>
+                    <td className="py-1 pr-2 text-right">{st.putCallRatio.toFixed(2)} ({st.avgPutCallRatio30d.toFixed(2)})</td>
+                    <td className="py-1 text-right">{st.darkPoolPremium ? formatUsd(st.darkPoolPremium) : "-"}</td>
+                  </>;
+                })()}
               </tr>
             ))}
           </tbody>
         </table>
 
         <h3 className="mt-5 mb-1 text-sm font-medium">Unusual trades</h3>
-        {activity.length ? <ActivityTable rows={activity} detailed /> : <p className="text-xs text-muted-foreground">No unusual trades flagged.</p>}
+        {activity.length ? <ActivityTable rows={activity} asOf={asOf} detailed /> : <p className="text-xs text-muted-foreground">No unusual trades flagged.</p>}
+        {(() => {
+          const used = TAGS.filter((t) => activity.some((row) => activityTags(row, asOf).includes(t)));
+          if (!used.length) return null;
+          return (
+            <dl className="mt-2 grid gap-x-4 gap-y-0.5 text-[11px] text-muted-foreground sm:grid-cols-2">
+              {used.map((t) => <div key={t}><dt className="inline font-medium text-foreground">{t}:</dt> <dd className="inline">{TAG_HELP[t]}</dd></div>)}
+            </dl>
+          );
+        })()}
 
         <h3 className="mt-5 mb-1 text-sm font-medium">Company news</h3>
         <HeadlineList items={companyNews(snapshot.headlines)} />
